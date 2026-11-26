@@ -1,0 +1,315 @@
+name: macOS build
+
+# Builds Hydra for macOS on real Apple hardware hosted by GitHub, so no local
+# Mac is needed. Two runners are used because the two architectures differ in
+# more than the compiler: macos-14 is Apple Silicon (arm64) and macos-13 is
+# Intel (x64).
+#
+# What this workflow proves, in order:
+#   1. The libtorrent bridge compiles on macOS (vcpkg + CMake, from source,
+#      because native/torrent-bridge/prebuilt has no *-osx bundle yet).
+#   2. The Rust addon links against it and loads under Electron.
+#   3. electron-vite produces out/main + out/preload + out/renderer.
+#   4. electron-builder produces a real .app and a .dmg.
+#
+# Artifacts are ad-hoc signed, not notarized. That is enough for the app to
+# launch on the machine that built it and on Apple Silicon after the download
+# quarantine attribute is removed (see MACOS.md).
+
+on:
+  workflow_dispatch:
+    inputs:
+      rebuild_torrent_bridge:
+        description: "Ignore the prebuilt torrent bridge and always compile libtorrent"
+        type: boolean
+        default: false
+
+  push:
+    branches:
+      - macos
+      - main
+    paths:
+      - "src/**"
+      - "native/**"
+      - "scripts/**"
+      - "binaries/**"
+      - "resources/**"
+      - "package.json"
+      - "yarn.lock"
+      - "electron-builder.yml"
+      - "electron.vite.config.ts"
+      - ".github/workflows/macos-build.yml"
+
+  pull_request:
+    paths:
+      - "native/**"
+      - "src/main/**"
+      - "electron-builder.yml"
+      - ".github/workflows/macos-build.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "22.21.0"
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+  HOMEBREW_NO_INSTALL_CLEANUP: "1"
+  # Keep every compilable artifact inside the workspace so actions/cache can
+  # reach it: vcpkg's installed tree, its binary cache and Cargo's target dir.
+  HYDRA_NATIVE_CACHE: ${{ github.workspace }}/.cache/hydra
+  VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/.cache/hydra/vcpkg-binary
+
+jobs:
+  package:
+    name: Package macOS (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-14
+            arch: arm64
+            # Electron's macOS bundle directory name follows builder-util.
+            bundle: mac-arm64
+          - runner: macos-13
+            arch: x64
+            bundle: mac
+
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+
+    steps:
+      - name: Check out Git repository
+        uses: actions/checkout@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "yarn"
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Report the toolchain this build actually used
+        run: |
+          set -euo pipefail
+          sw_vers
+          echo "runner arch: $(uname -m)"
+          echo "node: $(node -v)"
+          echo "yarn: $(yarn -v)"
+          echo "rustc: $(rustc -V)"
+          echo "clang: $(clang --version | head -1)"
+          xcode-select -p
+
+      - name: Install native build prerequisites
+        run: |
+          set -euo pipefail
+          brew install cmake ninja pkg-config autoconf automake libtool
+
+      - name: Restore vcpkg, Cargo and Yarn caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            .cache/hydra
+            native/hydra-native/target
+          # The key covers everything that changes the compiled bridge or the
+          # addon. A miss costs a full libtorrent build (30-90 min).
+          key: macos-${{ matrix.arch }}-${{ hashFiles('native/torrent-bridge/vcpkg.json', 'native/torrent-bridge/CMakeLists.txt', 'scripts/build-torrent-bridge.cjs', 'native/hydra-native/Cargo.lock') }}
+          restore-keys: |
+            macos-${{ matrix.arch }}-
+
+      - name: Install dependencies and build the native addon
+        env:
+          # Forces the source build path even if a prebuilt bundle later exists.
+          HYDRA_TORRENT_BRIDGE_FROM_SOURCE: ${{ inputs.rebuild_torrent_bridge && '1' || '0' }}
+        run: |
+          set -euo pipefail
+          mkdir -p "${HYDRA_NATIVE_CACHE}" "${VCPKG_DEFAULT_BINARY_CACHE}"
+          # postinstall = build:native (torrent bridge + Rust addon + Electron
+          # load check) + install-app-deps + ludusavi + legendary (darwin).
+          yarn install --frozen-lockfile --network-timeout 900000
+
+      - name: Verify the native addon and the bundled helpers
+        run: |
+          set -euo pipefail
+          test -f hydra-native/hydra-native.node
+          test -f hydra-native/torrent-dependencies.json
+          test -f legendary/darwin/${{ matrix.arch }}/legendary
+          test -f ludusavi/ludusavi
+          file hydra-native/hydra-native.node
+          file legendary/darwin/${{ matrix.arch }}/legendary
+          # Loading the addon under Electron is the gate that catches ABI or
+          # code-signing mismatches before packaging.
+          ELECTRON_RUN_AS_NODE=1 ./node_modules/.bin/electron \
+            -e "require(process.argv[1]); console.log('addon loaded')" \
+            "$PWD/hydra-native/hydra-native.node"
+
+      - name: Compile main, preload and renderer
+        run: yarn electron-vite build
+
+      - name: Enforce typechecking before packaging
+        run: yarn typecheck
+
+      - name: Package the .app (unsigned staging bundle)
+        env:
+          # No certificate in a fork: keep electron-builder from failing the
+          # build while it looks for one. mac.sign handles the missing identity.
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          set -euo pipefail
+          yarn electron-builder --mac --${{ matrix.arch }} --dir --publish never
+
+      - name: Ad-hoc sign the .app
+        run: |
+          set -euo pipefail
+          app="$(ls -d "dist/${{ matrix.bundle }}/Hydra.app" | head -1)"
+          # Apple Silicon refuses to execute a completely unsigned bundle, and
+          # the asar integrity fuse needs a signature to be enforced.
+          if codesign --verify "$app" >/dev/null 2>&1; then
+            echo "already signed"
+          else
+            codesign --force --deep --sign - \
+              --entitlements build/entitlements.mac.plist "$app"
+          fi
+          codesign --verify --deep --strict --verbose=2 "$app"
+
+      - name: Build the distributable .dmg and .zip from that bundle
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          set -euo pipefail
+          yarn electron-builder --mac dmg zip \
+            --${{ matrix.arch }} \
+            --prepackaged "dist/${{ matrix.bundle }}/Hydra.app" \
+            --publish never
+          ls -lh dist/*.dmg dist/*.zip
+
+      - name: Assert the DMG really contains the signed app
+        run: |
+          set -euo pipefail
+          dmg="$(ls dist/*.dmg | head -1)"
+          point="$(mktemp -d)"
+          hdiutil attach "$dmg" -nobrowse -readonly -mountpoint "$point"
+          test -d "$point/Hydra.app"
+          codesign --verify --deep --strict "$point/Hydra.app"
+          hdiutil detach "$point"
+
+      - name: Upload the macOS installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: hydra-macos-${{ matrix.arch }}
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/*.yml
+            dist/*.blockmap
+
+  # Launching the packaged app is the only check that catches a main-process
+  # crash caused by a platform assumption. GitHub's macOS runners do have a
+  # window server, so the real .app can start here.
+  smoke:
+    name: Smoke-test the packaged app (${{ matrix.arch }})
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-14
+            arch: arm64
+          - runner: macos-13
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: hydra-macos-${{ matrix.arch }}
+          path: dist
+
+      - name: Mount the DMG and de-quarantine the app
+        run: |
+          set -euo pipefail
+          point="${RUNNER_TEMP}/hydra-mount"
+          mkdir -p "$point"
+          hdiutil attach dist/*.dmg -nobrowse -readonly -mountpoint "$point"
+          cp -R "$point/Hydra.app" "${RUNNER_TEMP}/Hydra.app"
+          hdiutil detach "$point"
+          # A downloaded bundle carries com.apple.quarantine; removing it is
+          # what the end user has to do for an unnotarized build too.
+          xattr -cr "${RUNNER_TEMP}/Hydra.app"
+          echo "APP=${RUNNER_TEMP}/Hydra.app" >> "$GITHUB_ENV"
+
+      - name: Start Hydra and wait for the renderer to come up
+        run: |
+          set -uo pipefail
+          log="${RUNNER_TEMP}/hydra.log"
+          "$APP/Contents/MacOS/Hydra" --enable-logging=stderr >"$log" 2>&1 &
+          pid=$!
+          echo "pid=$pid"
+          for i in $(seq 1 40); do
+            if ! kill -0 "$pid" 2>/dev/null; then
+              echo "::error::Hydra exited before the 20s warm-up finished"
+              tail -n 200 "$log"
+              exit 1
+            fi
+            sleep 0.5
+          done
+          echo "Hydra stayed alive for 20s"
+          kill -TERM "$pid" 2>/dev/null || true
+          sleep 2
+          kill -KILL "$pid" 2>/dev/null || true
+          echo "---- last log lines ----"
+          tail -n 80 "$log"
+
+      - name: Upload the startup log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hydra-macos-${{ matrix.arch }}-startup-log
+          if-no-files-found: ignore
+          retention-days: 7
+          path: ${{ runner.temp }}/hydra.log
+
+  # Regenerating the committed bridge bundle on macOS is what turns future
+  # installs from a 30-90 minute libtorrent compile into a file copy.
+  publish-torrent-bridge-prebuilt:
+    name: Refresh the macos torrent-bridge prebuilts
+    needs: package
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-14
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - name: Check out Git repository
+        uses: actions/checkout@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "yarn"
+
+      - name: Install native build prerequisites
+        run: brew install cmake ninja pkg-config autoconf automake libtool
+
+      - name: Build the bridge bundle for this triplet
+        env:
+          HYDRA_NATIVE_CACHE: ${{ github.workspace }}/.cache/hydra
+        run: node scripts/torrent-bridge-prebuilt.cjs update
+
+      - name: Upload the bundle so it can be committed
+        uses: actions/upload-artifact@v4
+        with:
+          name: torrent-bridge-prebuilt-arm64-osx
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+          path: native/torrent-bridge/prebuilt/arm64-osx
