@@ -98,6 +98,7 @@ contraste con los scripts de empaquetado.
 | Ruta de Steam en macOS | `src/main/services/steam.ts:38-45` | `~/Library/Application Support/Steam` |
 | Emuladores `.app` de macOS | `src/main/services/emulators/macos-app-bundle.ts` | Classics ya entiende bundles |
 | Gestión de ventanas | `src/main/services/window-manager.ts:1585` | rama `darwin` presente |
+| RPATH del puente torrent | `native/torrent-bridge/CMakeLists.txt:16-17` | `if(APPLE)` → `INSTALL_RPATH "@loader_path"` |
 | Auto-instalación de updates | `src/main/services/update-manager.ts:25` | desactivada a propósito en macOS |
 
 Conclusión: alguien ya escribió el camino de macOS y **nunca lo ejecutó en CI**

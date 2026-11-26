@@ -64,8 +64,52 @@ env:
   VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/.cache/hydra/vcpkg-binary
 
 jobs:
+  # Fast feedback lane: everything that is pure JavaScript/TypeScript, on real
+  # macOS, in a few minutes. It installs with --ignore-scripts so the libtorrent
+  # build cannot hide a compile error in src/. When this job is green, every
+  # remaining risk is native code or packaging.
+  js-build:
+    name: JS/TS build on macOS (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-14
+            arch: arm64
+          - runner: macos-13
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "yarn"
+
+      - name: Install dependencies without native build scripts
+        run: yarn install --frozen-lockfile --ignore-scripts --network-timeout 900000
+
+      - name: Typecheck main and renderer
+        run: yarn typecheck
+
+      - name: Build main, preload and renderer
+        run: yarn electron-vite build
+
+      - name: Report what was produced
+        run: |
+          set -euo pipefail
+          test -f out/main/index.js
+          test -f out/preload/index.js
+          du -sh out
+          find out -maxdepth 2 -type d | sort
+
   package:
     name: Package macOS (${{ matrix.arch }})
+    # Do not spend 60-120 minutes of native compilation on code that does not
+    # even typecheck on macOS.
+    needs: js-build
     strategy:
       fail-fast: false
       matrix:
