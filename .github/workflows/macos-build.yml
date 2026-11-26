@@ -99,10 +99,14 @@ jobs:
       - name: Report what was produced
         run: |
           set -euo pipefail
-          test -f out/main/index.js
-          test -f out/preload/index.js
+          # electron-vite emits .mjs entrypoints for ESM projects, so assert the
+          # output directories rather than hard-coding a file extension.
+          for dir in out/main out/preload out/renderer; do
+            test -d "$dir" || { echo "::error::missing $dir"; exit 1; }
+          done
           du -sh out
           find out -maxdepth 2 -type d | sort
+          find out -maxdepth 2 -type f \( -name 'index.*' -o -name '*.html' \) | sort
 
   package:
     name: Package macOS (${{ matrix.arch }})

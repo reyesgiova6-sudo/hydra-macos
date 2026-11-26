@@ -79,6 +79,43 @@ REA aporta dos cosas aquí:
 El análisis de este informe combina: lectura del árbol real, `grep` estructurado y
 contraste con los scripts de empaquetado.
 
+### 2.1 Resultado del análisis estático de REA
+
+`rea analyze-javascript-application ./hydra-launcher` completó el inventario de
+todo el árbol:
+
+| Métrica | Valor |
+|---|---|
+| Archivos relevantes | 2.531 |
+| Archivos JS/TS parseados | 2.470 |
+| Texto leído | 17,3 MB |
+| Nodos AST visitados | 1.727.976 |
+| Hallazgos | 32.480 |
+| **Fallos de parseo** | **0** |
+| Fuentes examinadas completas / limitadas / no examinadas | 2.460 / 10 / 0 |
+
+Frontera Electron medida:
+
+| Métrica | Valor |
+|---|---|
+| `BrowserWindow` creadas | 2 |
+| Preload entrypoints | 1 |
+| Operaciones IPC | 44 |
+| Canales IPC literales | 43 |
+| Canales IPC dinámicos | 1 |
+| Handlers en `main` | 44 |
+| Validaciones de `sender` observadas | 7 |
+| Registros de protocolo | 6 |
+| `contextBridge` detectado | 0 (usa `@electron-toolkit/preload`) |
+| Semántica Electron | `partial` |
+
+Lectura para el port: **la superficie IPC está entera en `main`, con 44 handlers y
+43 canales literales**. Ningún canal es específico de Windows, así que el port a
+macOS **no necesita añadir IPC**: solo cambiar lo que cada handler hace cuando
+toca el sistema operativo. Eso confirma que el coste está en `src/main`, no en el
+renderer ni en el contrato entre procesos.
+
+
 ---
 
 ## 3. Lo que **ya** funciona en macOS (con evidencia)
