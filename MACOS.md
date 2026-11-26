@@ -2,7 +2,7 @@
 
 > **Objetivo:** ejecutar Hydra Launcher (4.4.1, MIT) en macOS sin disponer de un Mac,
 > usando **REA** (`morluto/rea`) como cadena de herramientas de análisis y
-> **GitHub Actions** (runners `macos-14` / `macos-13`) como mano de obra.
+> **GitHub Actions** (runners `macos-15` / `macos-15-intel`) como mano de obra.
 >
 > **Estado:** pipeline de compilación escrito y validado sintácticamente.
 > Falta ejecutarlo (los tiempos de libtorrent son de 30–90 min por arquitectura).
@@ -124,7 +124,7 @@ desde vcpkg. Funciona, pero cuesta **30–90 minutos por arquitectura** y necesi
 `cmake`, `ninja`, `pkg-config`, `autoconf`, `automake`, `libtool`.
 
 **Solución (ya implementada en el workflow):** un job que corre
-`node scripts/torrent-bridge-prebuilt.cjs update` en `macos-14` y sube
+`node scripts/torrent-bridge-prebuilt.cjs update` en `macos-15` y sube
 `native/torrent-bridge/prebuilt/arm64-osx` como artefacto. Al commitearlo, cualquier
 `yarn install` posterior en Mac pasa a ser una copia de archivos.
 
@@ -204,7 +204,7 @@ Archivo: `.github/workflows/macos-build.yml` (validado como YAML).
 
 ```
 jobs:
-  package                        macos-14 (arm64) + macos-13 (x64)
+  package                        macos-15 (arm64) + macos-15-intel (x64)
   smoke                          monta el DMG y arranca la app 20 s
   publish-torrent-bridge-prebuilt  (solo manual) regenera el bundle
 ```

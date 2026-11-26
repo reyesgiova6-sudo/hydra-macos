@@ -2,8 +2,7 @@ name: macOS build
 
 # Builds Hydra for macOS on real Apple hardware hosted by GitHub, so no local
 # Mac is needed. Two runners are used because the two architectures differ in
-# more than the compiler: macos-14 is Apple Silicon (arm64) and macos-13 is
-# Intel (x64).
+# more than the compiler: macos-15 is Apple Silicon (arm64) and macos-15-intel is Intel (x64).
 #
 # What this workflow proves, in order:
 #   1. The libtorrent bridge compiles on macOS (vcpkg + CMake, from source,
@@ -74,9 +73,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-14
+          - runner: macos-15
             arch: arm64
-          - runner: macos-13
+          - runner: macos-15-intel
             arch: x64
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
@@ -114,11 +113,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-14
+          - runner: macos-15
             arch: arm64
             # Electron's macOS bundle directory name follows builder-util.
             bundle: mac-arm64
-          - runner: macos-13
+          - runner: macos-15-intel
             arch: x64
             bundle: mac
 
@@ -265,9 +264,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-14
+          - runner: macos-15
             arch: arm64
-          - runner: macos-13
+          - runner: macos-15-intel
             arch: x64
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
@@ -327,7 +326,7 @@ jobs:
     name: Refresh the macos torrent-bridge prebuilts
     needs: package
     if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 120
     permissions:
       contents: read
@@ -357,3 +356,53 @@ jobs:
           retention-days: 14
           compression-level: 0
           path: native/torrent-bridge/prebuilt/arm64-osx
+
+  # Turns the build outputs into a normal GitHub Release, so a Mac user only
+  # has to open one page, download one .dmg and drag it to Applications.
+  # Actions artifacts need a GitHub login and arrive zipped; a release does not.
+  release:
+    name: Publish the download page
+    needs: [package, smoke]
+    # A failed smoke test should not hide an otherwise installable build, but a
+    # failed packaging job must never publish an empty release.
+    if: ${{ !cancelled() && needs.package.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Collect the installers from both architectures
+        uses: actions/download-artifact@v4
+        with:
+          pattern: hydra-macos-*
+          path: release
+          merge-multiple: true
+
+      - name: Keep only the .dmg files
+        run: |
+          set -euo pipefail
+          find release -type f ! -name '*.dmg' -delete
+          ls -lh release
+          test -n "$(ls -A release)"
+
+      - name: Create or refresh the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="macos-build-${GITHUB_RUN_NUMBER}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" release/*.dmg \
+              --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" release/*.dmg \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "Hydra para macOS — build ${GITHUB_RUN_NUMBER}" \
+              --notes-file MACOS-RELEASE.md \
+              --latest
+          fi
+          echo "### Descarga: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${tag}" \
+            >> "$GITHUB_STEP_SUMMARY"
