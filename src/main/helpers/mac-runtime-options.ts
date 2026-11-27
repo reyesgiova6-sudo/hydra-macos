@@ -1,17 +1,18 @@
 /**
- * Qué capa de traducción ofrecer para jugar juegos de Windows en macOS.
+ * Capas de traducción que Hidra reconoce en macOS.
  *
- * Solo se incluyen opciones que existen, se pueden instalar y están habilitadas
- * en Homebrew. `wine-stable` queda fuera: Homebrew lo deshabilitó porque no
- * supera la comprobación de Gatekeeper (disable_reason: fails_gatekeeper_check).
+ * Notas de por qué la lista es corta:
+ * - Whisky (Whisky-App/Whisky) quedó archivado en 2025, así que no se ofrece.
+ * - `wine-stable` está deshabilitado en Homebrew por Gatekeeper
+ *   (disable_reason: fails_gatekeeper_check), así que no se instala solo.
+ * - Highball no aparece aquí porque Hidra lo trae incluido y lo gestiona aparte.
  */
 export interface MacRuntimeOption {
-  id: "crossover" | "whisky";
+  id: "crossover";
   label: string;
-  /** Lo que el usuario confirma antes de instalar nada. */
+  /** `null` = no se instala desde la app; se abre su página. */
   installCommand: string | null;
   homepage: string;
-  /** Lo que Hidra hace con el juego cuando esta capa está presente. */
   launchHint: string;
 }
 
@@ -21,25 +22,17 @@ export const MAC_RUNTIME_OPTIONS: readonly MacRuntimeOption[] = [
     label: "CrossOver",
     installCommand: null,
     homepage: "https://www.codeweavers.com/products/crossover-mac/",
-    launchHint: "Recomendado. De pago; la compra y la licencia son tuyas.",
-  },
-  {
-    id: "whisky",
-    label: "Whisky",
-    installCommand: "brew install --cask whisky",
-    homepage: "https://getwhisky.app/",
-    launchHint: "Gratis. Se instala con Homebrew; abre el juego desde Whisky.",
+    launchHint: "De pago, con soporte comercial. Hidra lanza con cxstart si lo detecta.",
   },
 ];
 
-/** Dónde se instala cada capa tras la instalación, para detectarla luego. */
+/** Dónde queda instalada cada capa, para detectarla en el siguiente lanzamiento. */
 export const isMacRuntimeInstalled = (
   option: MacRuntimeOption,
   exists: (candidate: string) => boolean
 ): boolean => {
   const bundles: Record<MacRuntimeOption["id"], string> = {
     crossover: "/Applications/CrossOver.app",
-    whisky: "/Applications/Whisky.app",
   };
   return exists(bundles[option.id]);
 };

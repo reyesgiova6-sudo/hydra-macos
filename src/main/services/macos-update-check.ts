@@ -1,6 +1,6 @@
 import { app, dialog, shell } from "electron";
 
-import { isNewerBuild, parseBuildNumber } from "@shared";
+import { isNewerRelease, parseReleaseTag, parseVersion } from "@shared";
 
 import { logger } from "./logger";
 
@@ -13,26 +13,20 @@ interface ReleasePayload {
   html_url?: string;
 }
 
-/** Build con la que se compiló esta copia; 0 si no se definió. */
-export const currentBuildNumber = (): number => {
-  const raw: string | undefined = import.meta.env.MAIN_VITE_BUILD_NUMBER;
-  const parsed = Number(raw);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
-};
-
 /**
- * Comprueba si hay una build más nueva publicada en GitHub y ofrece descargarla.
+ * Busca una versión nueva de Hidra publicada en GitHub y ofrece abrir la página
+ * de descarga.
  *
- * No usa `electron-updater` a propósito: la actualización automática de macOS
- * exige una firma Developer ID válida para verificar el paquete, y estas builds
- * se firman de forma ad-hoc. Abrir la página de descarga funciona sin cuenta de
- * Apple y conserva todos los datos del usuario, que viven fuera del bundle.
+ * No usa `electron-updater`: la actualización automática de macOS exige una
+ * firma Developer ID para verificar el paquete, y las builds se firman ad-hoc.
+ * Abrir la página funciona sin cuenta de Apple y no toca los datos del usuario,
+ * que viven fuera del bundle.
  */
 export const checkForMacUpdate = async (): Promise<void> => {
   if (process.platform !== "darwin" || !app.isPackaged) return;
 
-  const installed = currentBuildNumber();
-  if (installed <= 0) return;
+  const installed = parseVersion(app.getVersion());
+  if (!installed) return;
 
   const response = await fetch(RELEASES_API, {
     headers: {
@@ -45,14 +39,14 @@ export const checkForMacUpdate = async (): Promise<void> => {
   if (!response.ok) return;
 
   const release = (await response.json()) as ReleasePayload;
-  const remote = parseBuildNumber(release.tag_name);
+  const remote = parseReleaseTag(release.tag_name);
 
-  if (!isNewerBuild(remote, installed) || !release.html_url) return;
+  if (!isNewerRelease(remote, installed) || !release.html_url) return;
 
-  logger.info("Hay una build más nueva de Hidra", {
-    installed,
-    remote,
-    release: release.tag_name,
+  const label = release.tag_name?.replace(/^hidra-v/, "") ?? "";
+  logger.info("Hay una versión nueva de Hidra", {
+    installed: app.getVersion(),
+    remote: label,
   });
 
   const { response: choice } = await dialog.showMessageBox({
@@ -61,7 +55,7 @@ export const checkForMacUpdate = async (): Promise<void> => {
     defaultId: 0,
     cancelId: 1,
     title: "Actualización disponible",
-    message: `Hay una versión nueva de Hidra (build ${remote}).`,
+    message: `Hidra ${label} ya está disponible.`,
     detail:
       "Se abrirá la página de descarga. Tus juegos, ajustes y datos se conservan.",
   });

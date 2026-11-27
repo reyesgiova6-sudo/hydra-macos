@@ -81,21 +81,23 @@ Si no sabes cuál tienes: menú  → **Acerca de este Mac**.
 
 ## Juegos de Windows en Mac
 
-No existe Proton en macOS. Un `.exe` necesita una capa de traducción. Hidra
-usa la que encuentre instalada y, si no hay ninguna, te ofrece instalar una.
+**Apple Silicon**: Hidra incluye **[Highball](https://github.com/gauthierpiarrette/highball)**,
+un motor gratuito y abierto (GPL-3.0). Al pulsar Jugar por primera vez descarga el
+motor (~280 MB, verificado por SHA-256), prepara un entorno propio y arranca el
+juego. Es lo mismo que hace Ascendara.
 
-| Capa | Cómo se consigue | Qué hace Hidra |
+**Intel**: sin Highball, Hidra detecta **CrossOver** o **Wine** y los usa.
+
+| Capa | Quién la tiene | Qué hace Hidra |
 |---|---|---|
-| **CrossOver** | Compra en codeweavers.com (de pago) | Lanza con `cxstart -- juego.exe` |
-| **Whisky** | `brew install --cask whisky` (gratis) | Lo instala **si lo confirmas**; el juego se abre desde Whisky |
-| **Wine** | Homebrew deshabilitó `wine-stable` por Gatekeeper | No se ofrece automáticamente |
+| **Highball** | Incluido en arm64 | Instala el motor y lanza con `highball run` |
+| **CrossOver** | Comprado aparte | Lanza con `cxstart -- juego.exe` |
+| **Wine** | Homebrew | Lanza con `wine64 juego.exe` |
 
-Al pulsar **Jugar** sin capa instalada aparece un diálogo con tres botones:
-**Instalar Whisky**, **Abrir CrossOver** o **Cancelar**. Nada se instala sin tu
-confirmación.
+Whisky no se ofrece: su repositorio quedó **archivado en 2025**.
 
-> Hidra no puede convertir un juego de Windows en un binario de Mac. Lo que hace
-> es quitar la fricción de arrancarlo.
+> Ningún juego de Windows se convierte en una app nativa. Se ejecuta traducido,
+> y eso no cambia.
 ## Compatibilidad antes de descargar
 
 Cada ficha de juego muestra si tiene build nativa para Mac, si es solo para

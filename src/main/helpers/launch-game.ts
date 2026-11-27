@@ -7,8 +7,13 @@ import { db, downloadsSublevel, gamesSublevel, levelKeys } from "@main/level";
 import { isEpicUpdateInterrupted } from "@shared";
 import { updateGameExecutablePath } from "./update-executable-path";
 import { launchWindowsBinaryOnMac } from "./launch-mac-windows";
+import {
+  ensureHighballReady,
+  highballBinary,
+  isHighballAvailable,
+  launchWithHighball,
+} from "./mac-highball";
 import { MAC_RUNTIME_OPTIONS } from "./mac-runtime-options";
-import { installWhiskyWithBrew } from "./mac-runtime-install";
 import {
   clearCloudSaveLaunchGuard,
   canRunAutomaticCloudSaveSync,
@@ -631,8 +636,19 @@ const launchResolvedGame = async (
   shortcut: ExecutableShortcut | null = null
 ) => {
   if (process.platform === "darwin" && isWindowsExecutable(parsedPath)) {
-    const macLaunch = launchWindowsBinaryOnMac(parsedPath);
+    if (isHighballAvailable()) {
+      const ready = await ensureHighballReady();
+      if (ready) {
+        const pid = launchWithHighball(parsedPath);
+        logger.info("Lanzando el juego con Highball", { executablePath: parsedPath });
+        if (pid !== null) launchedGamePids.set(gameKey, pid);
+        return pid;
+      }
+      clearCloudSaveLaunchGuard(objectId, shop);
+      return null;
+    }
 
+    const macLaunch = launchWindowsBinaryOnMac(parsedPath);
     if (macLaunch) {
       logger.info(`Lanzando el juego con ${macLaunch.layer.label}`, {
         executablePath: parsedPath,
@@ -641,40 +657,35 @@ const launchResolvedGame = async (
       return macLaunch.pid;
     }
 
-    logger.warn(
-      "El juego es un ejecutable de Windows y no hay CrossOver ni Wine instalado",
-      { executablePath: parsedPath }
-    );
+    logger.warn("Juego de Windows sin ninguna capa de traducción disponible", {
+      executablePath: parsedPath,
+    });
     clearCloudSaveLaunchGuard(objectId, shop);
 
-    // Fallar en silencio deja al usuario creyendo que el botón no responde. El
-    // diálogo ofrece la única instalación que puede hacerse sin pagar ni
-    // ejecutar nada sin permiso: Whisky, con confirmación explícita.
-    void dialog
-      .showMessageBox({
-        type: "warning",
-        title: "Falta una capa para juegos de Windows",
-        message: "Este juego es de Windows y este Mac no tiene con qué abrirlo.",
-        detail:
-          "Hidra puede usar CrossOver o Whisky para abrirlo. CrossOver es de pago; " +
-          "Whisky es gratis y Hidra puede instalarlo con Homebrew si lo confirmas. " +
-          "Después de instalar cualquiera, vuelve a pulsar Jugar.",
-        buttons: ["Instalar Whisky", "Abrir CrossOver", "Cancelar"],
-        defaultId: 0,
-        cancelId: 2,
-      })
-      .then(({ response }) => {
-        if (response === 0) void installWhiskyWithBrew();
-        if (response === 1) {
-          void shell.openExternal(
-            MAC_RUNTIME_OPTIONS.find((option) => option.id === "crossover")!.homepage
-          );
-        }
-      });
+    // Ninguna capa instalada: el botón no puede quedarse mudo. Se ofrece lo que
+    // Hidra puede hacer por el usuario, cada cosa tras su confirmación.
+    const canUseHighball = process.arch === "arm64" && fs.existsSync(highballBinary());
+    const choice = await dialog.showMessageBox({
+      type: "warning",
+      title: "Falta una capa para juegos de Windows",
+      message: "Este juego es de Windows y este Mac no tiene con qué abrirlo.",
+      detail: canUseHighball
+        ? "Hidra puede preparar Highball, un motor gratuito para Apple Silicon. Solo se " +
+          "descarga una vez, con tu confirmación. CrossOver también funciona si ya lo tienes."
+        : "Instala CrossOver (de pago) o Wine y vuelve a pulsar Jugar. Hidra los detecta solos.",
+      buttons: canUseHighball
+        ? ["Preparar Highball", "Abrir CrossOver", "Cancelar"]
+        : ["Abrir CrossOver", "Cancelar"],
+      defaultId: 0,
+      cancelId: canUseHighball ? 2 : 1,
+    });
+
+    const crossover = MAC_RUNTIME_OPTIONS.find((option) => option.id === "crossover");
+    const opensCrossover = canUseHighball ? choice.response === 1 : choice.response === 0;
+    if (opensCrossover && crossover) void shell.openExternal(crossover.homepage);
 
     return null;
   }
-
   if (process.platform !== "linux") {
     return launchNatively(
       parsedPath,

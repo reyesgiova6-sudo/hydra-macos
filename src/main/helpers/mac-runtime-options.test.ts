@@ -7,27 +7,29 @@ import {
 } from "./mac-runtime-options.js";
 
 describe("macOS runtime options", () => {
-  it("never offers the disabled wine-stable cask", () => {
+  it("does not offer Whisky, which is archived", () => {
+    assert.equal(
+      MAC_RUNTIME_OPTIONS.some((option) => option.label.toLowerCase().includes("whisky")),
+      false
+    );
+  });
+
+  it("does not offer a wine cask that Homebrew disabled", () => {
     const commands = MAC_RUNTIME_OPTIONS.map((option) => option.installCommand ?? "");
     assert.equal(commands.some((command) => command.includes("wine")), false);
   });
 
-  it("only auto-installs what Homebrew can install", () => {
-    const whisky = MAC_RUNTIME_OPTIONS.find((option) => option.id === "whisky");
-    assert.equal(whisky?.installCommand, "brew install --cask whisky");
-
-    // CrossOver es de pago: se abre su página, nunca se instala en silencio.
-    const crossover = MAC_RUNTIME_OPTIONS.find((option) => option.id === "crossover");
-    assert.equal(crossover?.installCommand, null);
+  it("never installs paid software silently", () => {
+    const crossover = MAC_RUNTIME_OPTIONS[0];
+    assert.equal(crossover.id, "crossover");
+    assert.equal(crossover.installCommand, null);
   });
 
-  it("detects an installed runtime by its app bundle", () => {
-    const whisky = MAC_RUNTIME_OPTIONS.find((option) => option.id === "whisky")!;
-
+  it("detects an installed CrossOver by its bundle", () => {
     assert.equal(
-      isMacRuntimeInstalled(whisky, (path) => path === "/Applications/Whisky.app"),
+      isMacRuntimeInstalled(MAC_RUNTIME_OPTIONS[0], (path) => path === "/Applications/CrossOver.app"),
       true
     );
-    assert.equal(isMacRuntimeInstalled(whisky, () => false), false);
+    assert.equal(isMacRuntimeInstalled(MAC_RUNTIME_OPTIONS[0], () => false), false);
   });
 });

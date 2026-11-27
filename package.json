@@ -1,6 +1,6 @@
 {
   "name": "hydralauncher",
-  "version": "4.4.1",
+  "version": "0.2.0",
   "description": "Hydra",
   "main": "./out/main/index.js",
   "author": "Los Broxas",

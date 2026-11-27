@@ -68,7 +68,6 @@ env:
   MAIN_VITE_API_URL: https://api.hydralauncher.gg
   MAIN_VITE_AUTH_URL: https://auth.hydralauncher.gg
   MAIN_VITE_CHECKOUT_URL: https://checkout.hydralauncher.gg
-  MAIN_VITE_BUILD_NUMBER: ${{ github.run_number }}
 
 jobs:
   # Fast feedback lane: everything that is pure JavaScript/TypeScript, on real
@@ -205,6 +204,35 @@ jobs:
 
       - name: Compile main, preload and renderer
         run: yarn electron-vite build
+
+      - name: Build the Highball CLI for Windows games
+        if: matrix.arch == 'arm64'
+        env:
+          # Commit fijado, igual que hace Ascendara: el motor y las recetas
+          # cambian entre versiones y no queremos que el build dependa de main.
+          HIGHBALL_COMMIT: 60e38378c3d7c7e41a0e2f2dad42e8a263420d67
+        run: |
+          set -euo pipefail
+          git clone https://github.com/gauthierpiarrette/highball.git highball-src
+          cd highball-src
+          git checkout "${HIGHBALL_COMMIT}"
+          swift build -c release --product highball
+
+          staged="$GITHUB_WORKSPACE/.cache/highball"
+          mkdir -p "${staged}"
+          cp "$(swift build -c release --show-bin-path)/highball" "${staged}/highball"
+          cp spike/engine-manifest.json "${staged}/engine-manifest.json"
+          cp LICENSE "${staged}/LICENSE"
+          chmod +x "${staged}/highball"
+          "${staged}/highball" --help | head -5
+
+      - name: Ensure the Highball folder exists on every architecture
+        run: |
+          set -euo pipefail
+          mkdir -p .cache/highball
+          if [ ! -f .cache/highball/highball ]; then
+            printf 'Highball only ships on Apple Silicon builds.\n' > .cache/highball/NOTICE.txt
+          fi
 
       - name: Enforce typechecking before packaging
         run: yarn typecheck
@@ -434,7 +462,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="macos-build-${GITHUB_RUN_NUMBER}"
+          version="$(node -p "require('./package.json').version")"
+          tag="hidra-v${version}"
+          title="Hidra ${version} para macOS"
 
           # Un glob sin coincidencias se pasa literal, así que la lista se arma
           # solo con los archivos que existen de verdad.
@@ -451,13 +481,15 @@ jobs:
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$tag" "${assets[@]}" \
               --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" \
+              --notes-file MACOS-RELEASE.md --latest
           else
             gh release create "$tag" "${assets[@]}" \
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
-              --title "Hidra para macOS - build ${GITHUB_RUN_NUMBER}" \
+              --title "$title" \
               --notes-file MACOS-RELEASE.md \
               --latest
           fi
-          echo "### Descarga: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${tag}" \
+          echo "### ${title}: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${tag}" \
             >> "$GITHUB_STEP_SUMMARY"

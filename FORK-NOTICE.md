@@ -102,7 +102,19 @@ build**.
 | legendary | **GPL-3.0-or-later** | Ejecutable aparte (Epic Games), invocado como proceso externo |
 | ludusavi | MIT | Copias de guardado |
 | 7-Zip (`binaries/7zz`) | LGPL + restricción unRAR | Extracción de archivos |
+| **Highball** (`Resources/highball/highball`) | **GPL-3.0** | Motor de juegos de Windows en Apple Silicon |
+| D3DMetal (Game Porting Toolkit) | Licencia de Apple, no redistribuible | Renderer opcional; Highball lo descarga aparte |
 | Rust crates | MIT / Apache-2.0 (por crate) | Addon nativo `hydra-native` |
+
+Notas:
+
+- **GPL-3.0 (Highball)**: el binario se distribuye dentro de la app. Por eso el
+  repositorio incluye su `LICENSE`, apunta al commit exacto del que se compila
+  (`HIGHBALL_COMMIT` en el workflow) y el código fuente está público en
+  https://github.com/gauthierpiarrette/highball. Quien redistribuya esta build
+  debe mantener esa oferta de código y no relicenciar el conjunto como MIT.
+- **D3DMetal** no se redistribuye: es un componente de Apple que Highball
+  descarga tras aceptar su licencia.
 
 Notas:
 
