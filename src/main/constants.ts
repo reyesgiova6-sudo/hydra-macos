@@ -12,7 +12,12 @@ if (!app.isPackaged && developmentUserDataPath) {
 
 export const defaultDownloadsPath = SystemPath.getPath("downloads");
 
-export const isStaging = import.meta.env.MAIN_VITE_API_URL.includes("staging");
+// El valor llega por variable de entorno en tiempo de compilación. Si la build
+// no la define, antes reventaba al cargar el módulo (`undefined.includes`), que
+// es exactamente el crash que ve el usuario antes de que aparezca nada.
+const apiUrl: string | undefined = import.meta.env.MAIN_VITE_API_URL;
+
+export const isStaging = apiUrl?.includes("staging") ?? false;
 
 export const windowsStartMenuPath = path.join(
   SystemPath.getPath("appData"),

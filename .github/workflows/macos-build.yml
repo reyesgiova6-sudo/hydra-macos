@@ -62,6 +62,13 @@ env:
   HYDRA_NATIVE_CACHE: ${{ github.workspace }}/.cache/hydra
   VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/.cache/hydra/vcpkg-binary
 
+  # Endpoints del servicio que usa el cliente oficial. Sin estas variables el
+  # proceso main arranca contra una API vacía y el catálogo no carga; `constants`
+  # además tolera que falten para no romper al cargar el módulo.
+  MAIN_VITE_API_URL: https://api.hydralauncher.gg
+  MAIN_VITE_AUTH_URL: https://auth.hydralauncher.gg
+  MAIN_VITE_CHECKOUT_URL: https://checkout.hydralauncher.gg
+
 jobs:
   # Fast feedback lane: everything that is pure JavaScript/TypeScript, on real
   # macOS, in a few minutes. It installs with --ignore-scripts so the libtorrent
@@ -312,22 +319,33 @@ jobs:
           xattr -cr "${RUNNER_TEMP}/Hidra.app"
           echo "APP=${RUNNER_TEMP}/Hidra.app" >> "$GITHUB_ENV"
 
-      - name: Start Hydra and wait for the renderer to come up
+      - name: Start Hidra and wait for the renderer to come up
         run: |
           set -uo pipefail
-          log="${RUNNER_TEMP}/hydra.log"
+          log="${RUNNER_TEMP}/hidra.log"
           "$APP/Contents/MacOS/Hidra" --enable-logging=stderr >"$log" 2>&1 &
           pid=$!
           echo "pid=$pid"
           for i in $(seq 1 40); do
             if ! kill -0 "$pid" 2>/dev/null; then
-              echo "::error::Hydra exited before the 20s warm-up finished"
+              echo "::error::Hidra exited before the 20s warm-up finished"
               tail -n 200 "$log"
               exit 1
             fi
             sleep 0.5
           done
-          echo "Hydra stayed alive for 20s"
+
+          # Electron keeps the process alive while it shows
+          # "A JavaScript error occurred in the main process", so being alive
+          # says nothing on its own. A build that crashed on startup passed this
+          # check once; the markers below are what actually catch it.
+          if grep -qE "A JavaScript error occurred in the main process|Uncaught Exception" "$log"; then
+            echo "::error::the main process reported an uncaught exception"
+            tail -n 200 "$log"
+            exit 1
+          fi
+
+          echo "Hidra stayed alive for 20s with no main-process exception"
           kill -TERM "$pid" 2>/dev/null || true
           sleep 2
           kill -KILL "$pid" 2>/dev/null || true
@@ -341,7 +359,7 @@ jobs:
           name: hydra-macos-${{ matrix.arch }}-startup-log
           if-no-files-found: ignore
           retention-days: 7
-          path: ${{ runner.temp }}/hydra.log
+          path: ${{ runner.temp }}/hidra.log
 
   # Regenerating the committed bridge bundle on macOS is what turns future
   # installs from a 30-90 minute libtorrent compile into a file copy.

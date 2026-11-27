@@ -73,6 +73,17 @@ Herramienta para gestionar y ejecutar software que el usuario **posee o está
 autorizado a usar**. Cada usuario es responsable del contenido que añade y de
 cumplir la ley de su país.
 
+## 5.1 Dependencia del servicio original
+
+Hidra no tiene backend propio: usa los mismos endpoints públicos que el cliente
+oficial (`api.hydralauncher.gg`, `auth.hydralauncher.gg`,
+`checkout.hydralauncher.gg`). No se elude ningún control de acceso ni se accede a
+datos de otras personas; cada usuario se autentica con su propia cuenta.
+
+Consecuencia honesta: si el proyecto original cambia o bloquea esas peticiones,
+las funciones que dependen de él dejan de funcionar en esta build. No es una
+copia del servicio, ni un sustituto, ni una forma de saltarse sus límites.
+
 ## 6. Componentes de terceros
 
 Este inventario es un punto de partida; **debe verificarse antes de publicar una
