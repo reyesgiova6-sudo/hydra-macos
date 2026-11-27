@@ -228,12 +228,31 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: |
-          set -euo pipefail
-          yarn electron-builder --mac dmg zip \
-            --${{ matrix.arch }} \
-            --prepackaged "dist/${{ matrix.bundle }}/Hidra.app" \
-            --publish never
-          ls -lh dist/*.dmg dist/*.zip
+          set -uo pipefail
+          # dmgbuild attaches the image and asks Finder to lay it out; on a
+          # headless runner that occasionally ends with
+          #   hdiutil: couldn't eject "diskN" - Resource busy
+          # and the whole job dies on a step that has nothing to do with our
+          # build. Retrying after clearing the partial image is the accepted
+          # mitigation, and it is cheaper than losing 25 minutes of packaging.
+          for attempt in 1 2 3; do
+            echo "::group::dmg attempt ${attempt}"
+            if yarn electron-builder --mac dmg zip \
+                 --${{ matrix.arch }} \
+                 --prepackaged "dist/${{ matrix.bundle }}/Hidra.app" \
+                 --publish never; then
+              echo "::endgroup::"
+              ls -lh dist/*.dmg dist/*.zip
+              exit 0
+            fi
+            echo "::endgroup::"
+            echo "::warning::dmgbuild failed on attempt ${attempt}; clearing leftovers"
+            rm -f dist/*.dmg dist/*.zip
+            pkill -f dmgbuild || true
+            sleep 15
+          done
+          echo "::error::the dmg could not be built after 3 attempts"
+          exit 1
 
       - name: Assert the DMG really contains the signed app
         run: |
@@ -384,10 +403,10 @@ jobs:
           path: release
           merge-multiple: true
 
-      - name: Keep only the .dmg files
+      - name: Keep only the installers
         run: |
           set -euo pipefail
-          find release -type f ! -name '*.dmg' -delete
+          find release -type f ! -name '*.dmg' ! -name '*.zip' -delete
           ls -lh release
           test -n "$(ls -A release)"
 
@@ -397,11 +416,24 @@ jobs:
         run: |
           set -euo pipefail
           tag="macos-build-${GITHUB_RUN_NUMBER}"
+
+          # Un glob sin coincidencias se pasa literal, así que la lista se arma
+          # solo con los archivos que existen de verdad.
+          assets=()
+          for candidate in release/*.dmg release/*.zip; do
+            [ -f "$candidate" ] && assets+=("$candidate")
+          done
+          if [ ${#assets[@]} -eq 0 ]; then
+            echo "::error::no installers to publish"
+            exit 1
+          fi
+          printf 'asset: %s\n' "${assets[@]}"
+
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$tag" release/*.dmg \
+            gh release upload "$tag" "${assets[@]}" \
               --clobber --repo "$GITHUB_REPOSITORY"
           else
-            gh release create "$tag" release/*.dmg \
+            gh release create "$tag" "${assets[@]}" \
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
               --title "Hidra para macOS - build ${GITHUB_RUN_NUMBER}" \
