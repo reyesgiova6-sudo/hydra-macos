@@ -68,6 +68,7 @@ env:
   MAIN_VITE_API_URL: https://api.hydralauncher.gg
   MAIN_VITE_AUTH_URL: https://auth.hydralauncher.gg
   MAIN_VITE_CHECKOUT_URL: https://checkout.hydralauncher.gg
+  MAIN_VITE_BUILD_NUMBER: ${{ github.run_number }}
 
 jobs:
   # Fast feedback lane: everything that is pure JavaScript/TypeScript, on real

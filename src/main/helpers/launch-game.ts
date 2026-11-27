@@ -6,6 +6,7 @@ import { GameShop, type Game, type UserPreferences } from "@types";
 import { db, downloadsSublevel, gamesSublevel, levelKeys } from "@main/level";
 import { isEpicUpdateInterrupted } from "@shared";
 import { updateGameExecutablePath } from "./update-executable-path";
+import { launchWindowsBinaryOnMac } from "./launch-mac-windows";
 import {
   clearCloudSaveLaunchGuard,
   canRunAutomaticCloudSaveSync,
@@ -627,6 +628,25 @@ const launchResolvedGame = async (
   useGamemode: boolean,
   shortcut: ExecutableShortcut | null = null
 ) => {
+  if (process.platform === "darwin" && isWindowsExecutable(parsedPath)) {
+    const macLaunch = launchWindowsBinaryOnMac(parsedPath);
+
+    if (macLaunch) {
+      logger.info(`Lanzando el juego con ${macLaunch.layer.label}`, {
+        executablePath: parsedPath,
+      });
+      if (macLaunch.pid !== null) launchedGamePids.set(gameKey, macLaunch.pid);
+      return macLaunch.pid;
+    }
+
+    logger.warn(
+      "El juego es un ejecutable de Windows y no hay CrossOver ni Wine instalado",
+      { executablePath: parsedPath }
+    );
+    clearCloudSaveLaunchGuard(objectId, shop);
+    return null;
+  }
+
   if (process.platform !== "linux") {
     return launchNatively(
       parsedPath,

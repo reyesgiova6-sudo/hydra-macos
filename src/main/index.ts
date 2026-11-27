@@ -38,6 +38,7 @@ import { recompilationGameSessions } from "./services/game-running-state";
 import { refreshPortableShortcutLauncher } from "./helpers/shortcut-launch";
 import { lookupCachedPlatform } from "./events/library/get-library";
 import { loadState } from "./main";
+import { scheduleMacUpdateCheck } from "./services/macos-update-check";
 import {
   loadSocialWindowsBounds,
   restoreSocialWindows,
@@ -206,6 +207,10 @@ const initializeApp = async () => {
   } catch (error) {
     logger.error("Failed to load app state during startup", error);
   }
+
+  // En macOS, avisa si hay una build más nueva publicada en GitHub. La consulta
+  // no bloquea el arranque y falla en silencio si no hay red.
+  scheduleMacUpdateCheck();
   // Optional integration failures must not interrupt launcher startup.
   await initializeEpicIntegration().catch((error) => {
     logger.warn("Epic integration initialization unavailable", error);
