@@ -2,6 +2,7 @@ import { ASSETS_PATH } from "@main/constants";
 import { getGameAssets } from "@main/events/catalogue/get-game-assets";
 import { getDirectorySize } from "@main/events/helpers/get-directory-size";
 import { findGameExecutableInFolder } from "@main/helpers/find-game-executable";
+import { findWindowsExecutableFallback } from "@main/helpers/windows-executable-fallback";
 import { findDownloadInstaller } from "@main/helpers/find-game-installer";
 import {
   getInstallerTargetDirectories,
@@ -899,12 +900,6 @@ export class GameFilesManager {
       if (!download || !game) return false;
       if (game.executablePath) return true;
 
-      const executables = GameExecutables.getExecutablesForGame(this.objectId);
-
-      if (!executables || executables.length === 0) {
-        return false;
-      }
-
       if (!download.folderName) {
         return false;
       }
@@ -918,14 +913,32 @@ export class GameFilesManager {
         return false;
       }
 
-      const foundExePath = await findGameExecutableInFolder(
+      const executables = GameExecutables.getExecutablesForGame(this.objectId);
+
+      if (executables && executables.length > 0) {
+        const foundExePath = await findGameExecutableInFolder(
+          gameFolderPath,
+          executables
+        );
+
+        if (foundExePath) return await this.bindExecutable(foundExePath);
+      }
+
+      // La lista publicada por el servicio puede venir vacía o no coincidir con
+      // los nombres del repack. Sin este respaldo la app dejaba al usuario con
+      // el botón «buscar ejecutable» en vez de «jugar».
+      const fallbackPath = await findWindowsExecutableFallback(
         gameFolderPath,
-        executables
+        game.title
       );
 
-      if (!foundExePath) return false;
+      if (!fallbackPath) return false;
 
-      return await this.bindExecutable(foundExePath);
+      logger.info(
+        `[GameFilesManager] Heurística enlazó ${fallbackPath} para ${this.objectId}`
+      );
+
+      return await this.bindExecutable(fallbackPath);
     } catch (err) {
       logger.error(
         `[GameFilesManager] Error searching for executable: ${this.objectId}`,
