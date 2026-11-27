@@ -28,18 +28,30 @@ sobre el nombre ni sobre los logos.
 
 ## 2. Sin afiliación ni respaldo
 
-Este fork no está afiliado, patrocinado ni aprobado por Hydralauncher, Los Broxas
-ni sus mantenedores. No hablamos en su nombre ni representamos sus intereses.
+Este fork se publica como **Hidra** para no confundirse con el proyecto original.
+
+No está afiliado, patrocinado ni aprobado por Hydralauncher, Los Broxas ni sus
+mantenedores. No hablamos en su nombre ni representamos sus intereses.
+
+## 2.1 Créditos y enlaces al proyecto original
+
+- Sitio oficial: **https://hydralauncher.gg**
+- Código original: **https://github.com/hydralauncher/hydra**
+- Autores: Los Broxas · licencia MIT (© 2024 Los Broxas)
+
+Si el trabajo original te resulta útil, apóyalo directamente.
 
 ## 3. Marcas
 
 «Hydra», «Hydra Launcher», su logotipo e iconos son marcas de sus titulares. La
 licencia MIT cubre el código, no las marcas.
 
-**Recomendación antes de distribuir al público:** publicar la build con un nombre
-propio y sin el logo oficial, indicando que está basada en Hydra Launcher. Usar
-el nombre y el icono originales en un producto derivado puede generar confusión
-sobre el origen y es el riesgo legal más real de este proyecto, más que el código.
+Por eso esta build se llama **Hidra**, usa un icono propio
+(`build/icon-hidra.svg`) y no emplea el logo, las capturas ni los badges del
+proyecto original.
+
+**Recomendación antes de distribuir al público:** mantener el nombre propio y el
+icono propio, y presentar el proyecto siempre como «basado en Hydra Launcher».
 
 ## 4. Qué NO hace y qué NO incluye este fork
 

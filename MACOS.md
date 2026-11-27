@@ -1,4 +1,9 @@
-# Hydra Launcher en macOS — informe de ingeniería inversa y plan de port
+# Hidra — Hydra Launcher en macOS · informe de ingeniería inversa y plan de port
+
+> **Hidra** es el nombre de nuestra build para macOS, derivada de
+> [Hydra Launcher](https://hydralauncher.gg) (MIT, © 2024 Los Broxas). Nombre e
+> icono propios; sin afiliación con el proyecto original. Detalle legal en
+> [FORK-NOTICE.md](FORK-NOTICE.md).
 
 > **Objetivo:** ejecutar Hydra Launcher (4.4.1, MIT) en macOS sin disponer de un Mac,
 > usando **REA** (`morluto/rea`) como cadena de herramientas de análisis y

@@ -1,10 +1,11 @@
 <div align="center">
 
-  <h1 align="center">Hydra Launcher — build no oficial para macOS</h1>
+  <h1 align="center">Hidra — build no oficial para macOS</h1>
 
   <p align="center">
-    <strong>Fork no oficial de Hydra Launcher (MIT, © 2024 Los Broxas) que compila
-    una versión para macOS. Sin afiliación ni respaldo del proyecto original.</strong>
+    <strong>Fork no oficial de <a href="https://github.com/hydralauncher/hydra">Hydra Launcher</a>
+    (MIT, © 2024 Los Broxas) que compila una versión para macOS. Sin afiliación ni
+    respaldo del proyecto original.</strong>
   </p>
 
   <p align="center">
@@ -105,6 +106,18 @@ On Windows x64 and Linux x64, the libtorrent bridge comes prebuilt from `native/
 <a href="https://github.com/hydralauncher/hydra/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=hydralauncher/hydra" />
 </a>
+
+## Créditos
+
+**Hidra** se construye sobre **Hydra Launcher**, de Los Broxas.
+
+- Sitio oficial del proyecto original: **https://hydralauncher.gg**
+- Código fuente original: **https://github.com/hydralauncher/hydra**
+- Licencia: MIT (© 2024 Los Broxas)
+
+El nombre **Hidra** y su icono (`build/icon-hidra.svg`) son propios de este fork.
+No hay afiliación ni respaldo del proyecto original. Lee
+[FORK-NOTICE.md](FORK-NOTICE.md) antes de redistribuir.
 
 ## License
 

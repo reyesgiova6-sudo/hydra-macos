@@ -213,7 +213,7 @@ jobs:
       - name: Ad-hoc sign the .app
         run: |
           set -euo pipefail
-          app="$(ls -d "dist/${{ matrix.bundle }}/Hydra.app" | head -1)"
+          app="$(ls -d "dist/${{ matrix.bundle }}/Hidra.app" | head -1)"
           # Apple Silicon refuses to execute a completely unsigned bundle, and
           # the asar integrity fuse needs a signature to be enforced.
           if codesign --verify "$app" >/dev/null 2>&1; then
@@ -231,7 +231,7 @@ jobs:
           set -euo pipefail
           yarn electron-builder --mac dmg zip \
             --${{ matrix.arch }} \
-            --prepackaged "dist/${{ matrix.bundle }}/Hydra.app" \
+            --prepackaged "dist/${{ matrix.bundle }}/Hidra.app" \
             --publish never
           ls -lh dist/*.dmg dist/*.zip
 
@@ -241,8 +241,8 @@ jobs:
           dmg="$(ls dist/*.dmg | head -1)"
           point="$(mktemp -d)"
           hdiutil attach "$dmg" -nobrowse -readonly -mountpoint "$point"
-          test -d "$point/Hydra.app"
-          codesign --verify --deep --strict "$point/Hydra.app"
+          test -d "$point/Hidra.app"
+          codesign --verify --deep --strict "$point/Hidra.app"
           hdiutil detach "$point"
 
       - name: Upload the macOS installers
@@ -286,18 +286,18 @@ jobs:
           point="${RUNNER_TEMP}/hydra-mount"
           mkdir -p "$point"
           hdiutil attach dist/*.dmg -nobrowse -readonly -mountpoint "$point"
-          cp -R "$point/Hydra.app" "${RUNNER_TEMP}/Hydra.app"
+          cp -R "$point/Hidra.app" "${RUNNER_TEMP}/Hidra.app"
           hdiutil detach "$point"
           # A downloaded bundle carries com.apple.quarantine; removing it is
           # what the end user has to do for an unnotarized build too.
-          xattr -cr "${RUNNER_TEMP}/Hydra.app"
-          echo "APP=${RUNNER_TEMP}/Hydra.app" >> "$GITHUB_ENV"
+          xattr -cr "${RUNNER_TEMP}/Hidra.app"
+          echo "APP=${RUNNER_TEMP}/Hidra.app" >> "$GITHUB_ENV"
 
       - name: Start Hydra and wait for the renderer to come up
         run: |
           set -uo pipefail
           log="${RUNNER_TEMP}/hydra.log"
-          "$APP/Contents/MacOS/Hydra" --enable-logging=stderr >"$log" 2>&1 &
+          "$APP/Contents/MacOS/Hidra" --enable-logging=stderr >"$log" 2>&1 &
           pid=$!
           echo "pid=$pid"
           for i in $(seq 1 40); do
@@ -404,7 +404,7 @@ jobs:
             gh release create "$tag" release/*.dmg \
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
-              --title "Hydra para macOS — build ${GITHUB_RUN_NUMBER}" \
+              --title "Hidra para macOS - build ${GITHUB_RUN_NUMBER}" \
               --notes-file MACOS-RELEASE.md \
               --latest
           fi

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1024">
+      <stop offset="0" stop-color="#1B2240"/>
+      <stop offset="1" stop-color="#0A0D1C"/>
+    </linearGradient>
+    <linearGradient id="mark" gradientUnits="userSpaceOnUse" x1="0" y1="330" x2="0" y2="890">
+      <stop offset="0" stop-color="#FFD166"/>
+      <stop offset="1" stop-color="#FF7A1A"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1024" height="1024" rx="224" fill="url(#bg)"/>
+
+  <!-- cuerpo -->
+  <ellipse cx="512" cy="818" rx="96" ry="76" fill="url(#mark)"/>
+
+  <!-- tres cuellos -->
+  <g stroke="url(#mark)" stroke-width="60" stroke-linecap="round" fill="none">
+    <path d="M 512 796 C 444 702 362 610 320 470"/>
+    <path d="M 512 796 L 512 392"/>
+    <path d="M 512 796 C 580 702 662 610 704 470"/>
+  </g>
+
+  <!-- tres cabezas -->
+  <g fill="url(#mark)">
+    <ellipse cx="318" cy="446" rx="70" ry="58" transform="rotate(-32 318 446)"/>
+    <ellipse cx="512" cy="380" rx="70" ry="58"/>
+    <ellipse cx="706" cy="446" rx="70" ry="58" transform="rotate(32 706 446)"/>
+  </g>
+
+  <!-- ojos -->
+  <g fill="#0A0D1C">
+    <circle cx="300" cy="430" r="13"/>
+    <circle cx="336" cy="446" r="13"/>
+    <circle cx="496" cy="366" r="13"/>
+    <circle cx="528" cy="366" r="13"/>
+    <circle cx="688" cy="446" r="13"/>
+    <circle cx="724" cy="430" r="13"/>
+  </g>
+</svg>
