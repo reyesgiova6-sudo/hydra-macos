@@ -1,23 +1,29 @@
 <div align="center">
 
-[<img src="https://raw.githubusercontent.com/hydralauncher/hydra/refs/heads/main/resources/icon.png" width="144"/>](https://help.hydralauncher.gg)
-
-  <h1 align="center">Hydra Launcher</h1>
+  <h1 align="center">Hydra Launcher — build no oficial para macOS</h1>
 
   <p align="center">
-    <strong>Hydra Launcher is an open-source gaming platform created to be the single tool that you need in order to manage your gaming library, from PC games to the classics. Hydra is written in Node.js (Electron, React, Typescript) and Rust, with libtorrent providing the torrent engine.</strong>
+    <strong>Fork no oficial de Hydra Launcher (MIT, © 2024 Los Broxas) que compila
+    una versión para macOS. Sin afiliación ni respaldo del proyecto original.</strong>
   </p>
 
-[![build](https://img.shields.io/github/actions/workflow/status/hydralauncher/hydra/build.yml)](https://github.com/hydralauncher/hydra/actions)
-[![release](https://img.shields.io/github/package-json/v/hydralauncher/hydra)](https://github.com/hydralauncher/hydra/releases)
-[![chocolatey](https://img.shields.io/chocolatey/v/hydralauncher.svg)](https://community.chocolatey.org/packages/hydralauncher)
-[![aur](https://img.shields.io/aur/version/hydra-launcher-bin)](https://aur.archlinux.org/packages/hydra-launcher-bin)
-
-![Hydra Launcher Home Page](./docs/screenshot.png)
+  <p align="center">
+    <a href="FORK-NOTICE.md">Aviso de fork y licencias</a> ·
+    <a href="MACOS.md">Informe técnico del port</a> ·
+    <a href="../../releases/latest">Descargar</a>
+  </p>
 
 </div>
 
+> **Aviso:** este repositorio es un fork. «Hydra» y su logotipo pertenecen a sus
+> titulares; la licencia MIT cubre el código, no las marcas. No se usa el logo
+> oficial ni se presenta esta build como oficial. Lee
+> [FORK-NOTICE.md](FORK-NOTICE.md) antes de redistribuir.
+
+---
+
 ## Features
+
 
 ### Library
 

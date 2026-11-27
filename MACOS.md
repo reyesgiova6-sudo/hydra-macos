@@ -9,6 +9,25 @@
 
 ---
 
+## Base legal de este fork
+
+Este trabajo parte del código de **Hydra Launcher** (MIT, © 2024 Los Broxas) para
+construir nuestra propia build para macOS, una plataforma que el proyecto
+original no publica. Cumplimos la MIT conservando `LICENSE` y los avisos de
+copyright, y publicamos nuestros cambios bajo la misma licencia. **No hay
+afiliación** con el proyecto original.
+
+El fork no añade ninguna capacidad de elusión: no rompe DRM, no incluye claves,
+cracks ni contenido con copyright, y no evita pagos ni licencias. Solo corrige
+suposiciones de plataforma (rutas, binarios auxiliares, empaquetado y firma).
+
+Antes de distribuir públicamente hay que revisar **[FORK-NOTICE.md](FORK-NOTICE.md)**:
+inventario de terceros (`legendary` es GPL-3.0, UnRAR y 7-Zip tienen
+restricciones), la recomendación de no usar el nombre ni el logo oficiales, y la
+lista de comprobación.
+
+---
+
 ## 0. Resumen ejecutivo
 
 El port a macOS **no está en cero**. El upstream ya dejó el andamiaje puesto y sin

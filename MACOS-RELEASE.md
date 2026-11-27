@@ -73,5 +73,22 @@ y el log de arranque que adjunta el workflow en *Actions → macOS build*.
 
 ---
 
-Compilado con `electron-builder`. Código MIT de Hydra Launcher; este port no
-está afiliado al proyecto original.
+## Aviso legal — build no oficial
+
+Esta es una **compilación no oficial de macOS**, hecha a partir del código fuente
+de [Hydra Launcher](https://github.com/hydralauncher/hydra), publicado bajo
+licencia **MIT (© 2024 Los Broxas)**. No está afiliada, patrocinada ni aprobada
+por Hydralauncher ni por Los Broxas, y no habla en su nombre.
+
+«Hydra» y su logotipo son marcas de sus titulares; la licencia MIT cubre el
+código, no las marcas.
+
+Esta build **no incluye ni permite** elusión de DRM, cracks, claves de activación,
+juegos con copyright ni evasión de pagos o licencias. Es el mismo código
+compilado, con correcciones de plataforma para macOS.
+
+Úsala solo con software que poseas o estés autorizado a usar. Se entrega «tal
+cual», sin garantía de ningún tipo. El detalle completo está en `FORK-NOTICE.md`
+del repositorio.
+
+Compilado con `electron-builder`.
