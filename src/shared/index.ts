@@ -49,6 +49,7 @@ export * from "./cloud-save-emulator-provider";
 export * from "./screenshot-input";
 export * from "./profile-friends";
 export * from "./classics-disc-label";
+export * from "./mac-compatibility";
 export {
   MULTIPART_DOWNLOADERS,
   MULTIPART_HOSTER_DOWNLOADS_FEATURE,

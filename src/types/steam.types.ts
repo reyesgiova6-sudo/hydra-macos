@@ -31,6 +31,17 @@ export interface SteamMovie {
   highlight: boolean;
 }
 
+/**
+ * The hosts a store lists a build for. Steam returns this triple inside
+ * `appdetails`; it decides whether a Mac user gets a native build or needs a
+ * translation layer.
+ */
+export interface SteamPlatformSupport {
+  windows?: boolean;
+  mac?: boolean;
+  linux?: boolean;
+}
+
 export interface SteamAppDetails {
   name: string;
   steam_appid: number;
@@ -44,6 +55,11 @@ export interface SteamAppDetails {
   supported_languages: string;
   controller_support?: "full" | "partial";
   categories?: SteamCategory[];
+  /**
+   * Present in the `appdetails` payload but previously undeclared, so it was
+   * carried around and dropped. macOS compatibility reads it.
+   */
+  platforms?: SteamPlatformSupport;
   screenshots?: SteamScreenshot[];
   pc_requirements: {
     minimum: string;

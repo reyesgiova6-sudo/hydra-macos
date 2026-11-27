@@ -1,4 +1,11 @@
-import { lazy, Suspense, useContext, useEffect, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import type {
   HowLongToBeatCategory,
   ProtonDBData,
@@ -36,8 +43,9 @@ import { useSubscription } from "@renderer/hooks/use-subscription";
 import { RetroAchievementsConnectBanner } from "@renderer/components/retro-achievements-connect-banner/retro-achievements-connect-banner";
 import "./sidebar.scss";
 import { GameLanguageSection } from "./game-language-section";
-import { isAchievementConcealed } from "@shared";
+import { isAchievementConcealed, describeMacCompatibility } from "@shared";
 import { ControllerSupportSection } from "./controller-support-section";
+import { MacCompatibilitySection } from "./mac-compatibility-section";
 import { GameScreenshots } from "../game-screenshots/game-screenshots";
 import { LeaderboardSection } from "../leaderboard/leaderboard-section";
 import { AchievementsSkeletonList } from "./achievements-skeleton-list";
@@ -118,6 +126,9 @@ const achievementsPlaceholder: UserAchievement[] = [
 
 export function Sidebar() {
   const shouldShowProtonFeatures = window.electron.platform === "linux";
+  // macOS users decide whether to download based on whether the build runs
+  // here at all, so the section only exists on that platform.
+  const shouldShowMacCompatibility = window.electron.platform === "darwin";
   const [howLongToBeat, setHowLongToBeat] = useState<{
     isLoading: boolean;
     data: HowLongToBeatCategory[] | null;
@@ -141,6 +152,20 @@ export function Sidebar() {
     stats,
     achievements,
   } = useContext(gameDetailsContext);
+
+  // Derived from details the page already fetched: no new request, and no
+  // failure mode of its own.
+  const macCompatibility = useMemo(
+    () =>
+      shouldShowMacCompatibility && shopDetails
+        ? describeMacCompatibility({
+            shop,
+            platforms: shopDetails.platforms,
+            categories: shopDetails.categories,
+          })
+        : null,
+    [shouldShowMacCompatibility, shop, shopDetails]
+  );
   const myScreenshotsGame = game ?? catalogueGame;
   const communityScreenshotsGame = catalogueGame.objectId
     ? catalogueGame
@@ -425,6 +450,10 @@ export function Sidebar() {
       />
 
       <ControllerSupportSection />
+
+      {macCompatibility && (
+        <MacCompatibilitySection compatibility={macCompatibility} />
+      )}
 
       {shop !== "launchbox" && (
         <SidebarSection title={t("requirements")}>

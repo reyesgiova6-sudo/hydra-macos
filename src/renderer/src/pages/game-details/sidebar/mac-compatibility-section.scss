@@ -1,0 +1,91 @@
+@use "../../../scss/globals.scss";
+
+.mac-compatibility {
+  display: flex;
+  flex-direction: column;
+  gap: calc(globals.$spacing-unit);
+  padding: calc(globals.$spacing-unit * 2);
+
+  &__verdict {
+    display: flex;
+    align-items: center;
+    gap: calc(globals.$spacing-unit / 2);
+    font-size: globals.$small-font-size;
+    font-weight: bold;
+
+    &--native {
+      color: #4ade80;
+    }
+
+    &--translation-layer {
+      color: #fb923c;
+    }
+
+    &--unknown {
+      color: globals.$muted-color;
+    }
+  }
+
+  &__icon {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  &__row {
+    display: flex;
+    flex-direction: row;
+    gap: calc(globals.$spacing-unit / 2);
+    justify-content: space-between;
+    align-items: baseline;
+  }
+
+  &__row-label {
+    font-size: globals.$small-font-size;
+    font-weight: bold;
+    color: globals.$muted-color;
+  }
+
+  &__row-value {
+    font-size: globals.$small-font-size;
+    color: globals.$body-color;
+    text-align: right;
+
+    &--native {
+      color: #4ade80;
+    }
+
+    &--unverified {
+      color: #fb923c;
+    }
+
+    &--none,
+    &--unknown {
+      color: globals.$muted-color;
+    }
+  }
+
+  &__modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(globals.$spacing-unit / 2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__mode {
+    font-size: globals.$small-font-size;
+    color: globals.$body-color;
+    background-color: rgba(255, 255, 255, 0.06);
+    border-radius: 999px;
+    padding: 2px calc(globals.$spacing-unit);
+    white-space: nowrap;
+  }
+
+  &__hint {
+    margin: 0;
+    font-size: globals.$small-font-size;
+    color: globals.$muted-color;
+    line-height: 1.4;
+  }
+}
