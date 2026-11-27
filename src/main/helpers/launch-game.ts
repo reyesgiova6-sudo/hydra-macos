@@ -7,6 +7,8 @@ import { db, downloadsSublevel, gamesSublevel, levelKeys } from "@main/level";
 import { isEpicUpdateInterrupted } from "@shared";
 import { updateGameExecutablePath } from "./update-executable-path";
 import { launchWindowsBinaryOnMac } from "./launch-mac-windows";
+import { MAC_RUNTIME_OPTIONS } from "./mac-runtime-options";
+import { installWhiskyWithBrew } from "./mac-runtime-install";
 import {
   clearCloudSaveLaunchGuard,
   canRunAutomaticCloudSaveSync,
@@ -645,24 +647,28 @@ const launchResolvedGame = async (
     );
     clearCloudSaveLaunchGuard(objectId, shop);
 
-    // Fallar en silencio deja al usuario creyendo que el botón no responde.
+    // Fallar en silencio deja al usuario creyendo que el botón no responde. El
+    // diálogo ofrece la única instalación que puede hacerse sin pagar ni
+    // ejecutar nada sin permiso: Whisky, con confirmación explícita.
     void dialog
       .showMessageBox({
         type: "warning",
-        title: "Falta un entorno para juegos de Windows",
+        title: "Falta una capa para juegos de Windows",
         message: "Este juego es de Windows y este Mac no tiene con qué abrirlo.",
         detail:
-          "Hidra no puede ejecutar un .exe por sí solo en macOS. Instala CrossOver " +
-          "(recomendado) o Wine y vuelve a intentarlo: Hidra lo detectará y lo " +
-          "lanzará automáticamente, sin cambiar nada más. Si prefieres Whisky, " +
-          "abre el juego desde su interfaz.",
-        buttons: ["Descargar CrossOver", "Cerrar"],
+          "Hidra puede usar CrossOver o Whisky para abrirlo. CrossOver es de pago; " +
+          "Whisky es gratis y Hidra puede instalarlo con Homebrew si lo confirmas. " +
+          "Después de instalar cualquiera, vuelve a pulsar Jugar.",
+        buttons: ["Instalar Whisky", "Abrir CrossOver", "Cancelar"],
         defaultId: 0,
-        cancelId: 1,
+        cancelId: 2,
       })
       .then(({ response }) => {
-        if (response === 0) {
-          void shell.openExternal("https://www.codeweavers.com/crossover");
+        if (response === 0) void installWhiskyWithBrew();
+        if (response === 1) {
+          void shell.openExternal(
+            MAC_RUNTIME_OPTIONS.find((option) => option.id === "crossover")!.homepage
+          );
         }
       });
 

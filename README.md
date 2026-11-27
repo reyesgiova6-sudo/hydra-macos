@@ -81,22 +81,21 @@ Si no sabes cuál tienes: menú  → **Acerca de este Mac**.
 
 ## Juegos de Windows en Mac
 
-No existe Proton en macOS. Un `.exe` necesita una capa de traducción, y Hidra
-**detecta y usa** la que tengas instalada, sin que configures nada:
+No existe Proton en macOS. Un `.exe` necesita una capa de traducción. Hidra
+usa la que encuentre instalada y, si no hay ninguna, te ofrece instalar una.
 
-| Capa | Estado | Cómo la usa Hidra |
+| Capa | Cómo se consigue | Qué hace Hidra |
 |---|---|---|
-| **CrossOver** | ✅ Recomendado | `cxstart -- <juego>.exe` |
-| **Wine** (Homebrew) | ✅ Soportado | `wine64 <juego>.exe` |
-| **Whisky** | ⚠️ Manual | Ábrelo desde Whisky; no tiene CLI estable |
-| Apple Game Porting Toolkit | ⚠️ Manual | Por terminal, con su propio prefijo |
+| **CrossOver** | Compra en codeweavers.com (de pago) | Lanza con `cxstart -- juego.exe` |
+| **Whisky** | `brew install --cask whisky` (gratis) | Lo instala **si lo confirmas**; el juego se abre desde Whisky |
+| **Wine** | Homebrew deshabilitó `wine-stable` por Gatekeeper | No se ofrece automáticamente |
 
-Si no hay ninguna, al pulsar **Jugar** aparece un aviso que explica qué instalar
-—con enlace de descarga— en lugar de no hacer nada.
+Al pulsar **Jugar** sin capa instalada aparece un diálogo con tres botones:
+**Instalar Whisky**, **Abrir CrossOver** o **Cancelar**. Nada se instala sin tu
+confirmación.
 
-> Hidra no puede convertir un juego de Windows en un binario de Mac: eso no
-> existe. Lo que hace es quitar la fricción de arrancarlo.
-
+> Hidra no puede convertir un juego de Windows en un binario de Mac. Lo que hace
+> es quitar la fricción de arrancarlo.
 ## Compatibilidad antes de descargar
 
 Cada ficha de juego muestra si tiene build nativa para Mac, si es solo para
