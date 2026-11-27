@@ -26,6 +26,7 @@ import {
   type ScreenshotGameTarget,
 } from "./foreground-game-match";
 import { getWaylandFocus } from "./wayland-focus";
+import { readMacFrontmostPid } from "./mac-frontmost";
 
 export interface ResolvedForegroundGame {
   status: "resolved";
@@ -207,9 +208,18 @@ const resolveLinuxForegroundWindow =
     };
   };
 
+const resolveMacForegroundWindow =
+  async (): Promise<ForegroundWindowInfo | null> => {
+    const processId = await readMacFrontmostPid();
+    if (processId === null) return null;
+
+    return { processId, focusSource: "nsworkspace" };
+  };
+
 export const resolveForegroundWindow = async () => {
   if (process.platform === "win32") return resolveWindowsForegroundWindow();
   if (process.platform === "linux") return resolveLinuxForegroundWindow();
+  if (process.platform === "darwin") return resolveMacForegroundWindow();
   return null;
 };
 

@@ -57,36 +57,45 @@ Si no sabes cuál tienes: menú  → **Acerca de este Mac**.
 
 ## Qué funciona
 
-| | |
+| Función | Estado |
 |---|---|
-| ✅ Catálogo, biblioteca, colecciones, carátulas | ✅ Descargas P2P, cola, pausa y reanudación |
-| ✅ Extracción automática de repacks | ✅ Importar biblioteca de Steam |
-| ✅ Logros, perfiles, Hydra Cloud | ✅ Classics con emuladores nativos |
-| ✅ **Detectar ejecutable solo** tras descargar | ✅ **Aviso de versión nueva** desde GitHub |
+| Catálogo, biblioteca, colecciones, carátulas | ✅ |
+| Descargas P2P con cola, pausa y reanudación | ✅ |
+| Extracción automática de repacks | ✅ |
+| **Detectar el ejecutable solo** tras descargar | ✅ |
+| **Lanzar `.exe` con CrossOver o Wine** | ✅ |
+| **Aviso de versión nueva** desde GitHub | ✅ |
+| **Saber qué app está activa** (app en primer plano) | ✅ nuevo |
+| Importar biblioteca de Steam | ✅ |
+| Logros, perfiles, Hydra Cloud | ✅ |
+| Classics con emuladores nativos | ✅ |
 
 ## Qué no funciona (todavía)
 
-| | |
+| Función | Por qué |
 |---|---|
-| ❌ **Juegos de Windows sin capa externa** | Ver abajo |
-| ❌ Capturas de pantalla en juego | Requiere ScreenCaptureKit |
-| ❌ Tiempo jugado automático | Falta leer la ventana activa de macOS |
-| ❌ Actualización automática sin diálogo | Requiere firma Developer ID |
+| ❌ Juegos de Windows **sin** capa externa | No existe Proton en macOS; ver abajo |
+| ❌ Capturas de pantalla en juego | Requiere ScreenCaptureKit (código nativo) |
+| ⏳ Tiempo jugado automático | La app activa ya se detecta; falta conectarlo al contador |
+| ❌ Actualización sin diálogo | Requiere firma Developer ID (99 USD/año) |
 
 ## Juegos de Windows en Mac
 
 No existe Proton en macOS. Un `.exe` necesita una capa de traducción, y Hidra
-**detecta y usa la que tengas instalada**:
+**detecta y usa** la que tengas instalada, sin que configures nada:
 
-| Capa | Estado |
-|---|---|
-| **CrossOver** (`cxstart`) | ✅ Soportado, recomendado |
-| **Wine** (Homebrew) | ✅ Soportado |
-| **Whisky** | ⚠️ Manual: ábrelo desde Whisky |
-| Apple Game Porting Toolkit | ⚠️ Manual, por terminal |
+| Capa | Estado | Cómo la usa Hidra |
+|---|---|---|
+| **CrossOver** | ✅ Recomendado | `cxstart -- <juego>.exe` |
+| **Wine** (Homebrew) | ✅ Soportado | `wine64 <juego>.exe` |
+| **Whisky** | ⚠️ Manual | Ábrelo desde Whisky; no tiene CLI estable |
+| Apple Game Porting Toolkit | ⚠️ Manual | Por terminal, con su propio prefijo |
 
-Sin ninguna de ellas, al pulsar **Jugar** aparece un aviso explicando qué
-instalar, en lugar de no hacer nada.
+Si no hay ninguna, al pulsar **Jugar** aparece un aviso que explica qué instalar
+—con enlace de descarga— en lugar de no hacer nada.
+
+> Hidra no puede convertir un juego de Windows en un binario de Mac: eso no
+> existe. Lo que hace es quitar la fricción de arrancarlo.
 
 ## Compatibilidad antes de descargar
 
