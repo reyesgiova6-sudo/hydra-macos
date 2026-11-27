@@ -1,4 +1,4 @@
-import { shell } from "electron";
+import { dialog, shell } from "electron";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -644,6 +644,28 @@ const launchResolvedGame = async (
       { executablePath: parsedPath }
     );
     clearCloudSaveLaunchGuard(objectId, shop);
+
+    // Fallar en silencio deja al usuario creyendo que el botón no responde.
+    void dialog
+      .showMessageBox({
+        type: "warning",
+        title: "Falta un entorno para juegos de Windows",
+        message: "Este juego es de Windows y este Mac no tiene con qué abrirlo.",
+        detail:
+          "Hidra no puede ejecutar un .exe por sí solo en macOS. Instala CrossOver " +
+          "(recomendado) o Wine y vuelve a intentarlo: Hidra lo detectará y lo " +
+          "lanzará automáticamente, sin cambiar nada más. Si prefieres Whisky, " +
+          "abre el juego desde su interfaz.",
+        buttons: ["Descargar CrossOver", "Cerrar"],
+        defaultId: 0,
+        cancelId: 1,
+      })
+      .then(({ response }) => {
+        if (response === 0) {
+          void shell.openExternal("https://www.codeweavers.com/crossover");
+        }
+      });
+
     return null;
   }
 
