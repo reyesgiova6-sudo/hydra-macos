@@ -375,20 +375,32 @@ jobs:
           fi
 
           echo "Hidra stayed alive for 20s with no main-process exception"
+
+          # Con esto puedo ver la interfaz sin tener el Mac delante: el runner
+          # captura la pantalla y el PNG viaja como artefacto.
+          shot="${RUNNER_TEMP}/hidra-screen.png"
+          if screencapture -x "$shot" 2>/dev/null && [ -f "$shot" ]; then
+            echo "captura: $(ls -lh "$shot" | awk '{print $5}')"
+          else
+            echo "::warning::screencapture no pudo capturar la pantalla de este runner"
+          fi
+
           kill -TERM "$pid" 2>/dev/null || true
           sleep 2
           kill -KILL "$pid" 2>/dev/null || true
           echo "---- last log lines ----"
           tail -n 80 "$log"
 
-      - name: Upload the startup log
+      - name: Upload the startup log and the screenshot
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: hydra-macos-${{ matrix.arch }}-startup-log
+          name: hydra-macos-${{ matrix.arch }}-startup
           if-no-files-found: ignore
           retention-days: 7
-          path: ${{ runner.temp }}/hidra.log
+          path: |
+            ${{ runner.temp }}/hidra.log
+            ${{ runner.temp }}/hidra-screen.png
 
   # Regenerating the committed bridge bundle on macOS is what turns future
   # installs from a 30-90 minute libtorrent compile into a file copy.
