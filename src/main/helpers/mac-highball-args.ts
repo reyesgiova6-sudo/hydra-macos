@@ -31,6 +31,15 @@ export const buildEngineAcceptArgs = (engineId: string): string[] => [
 export const buildBottleCreateArgs = (name: string, recipe?: string): string[] =>
   recipe ? ["bottle", "create", name, "--recipe", recipe] : ["bottle", "create", name];
 
+/** `highball bottle set <botella> renderer <wined3d|dxmt|d3dmetal|dxvk>` */
+export const buildBottleRendererArgs = (name: string, renderer: string): string[] => [
+  "bottle",
+  "set",
+  name,
+  "renderer",
+  renderer,
+];
+
 export const buildRunArgs = (bottle: string, executablePath: string): string[] => [
   "run",
   bottle,

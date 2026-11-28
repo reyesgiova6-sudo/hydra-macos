@@ -8,6 +8,8 @@ import { app, dialog } from "electron";
 import { logger } from "../services/logger";
 import {
   buildBottleCreateArgs,
+  buildBottleRendererArgs,
+  buildEngineAcceptArgs,
   buildEngineInstallArgs,
   buildRunArgs,
   HIGHBALL_BOTTLE_NAME,
@@ -16,14 +18,11 @@ import {
 
 const execFileAsync = promisify(execFile);
 
-/** La primera instalación descarga un motor de cientos de MB y crea una botella. */
 const SETUP_TIMEOUT_MS = 60 * 60_000;
 
 const readyMarker = () => path.join(app.getPath("userData"), "highball-ready.json");
 
-/** CLI y manifiesto viajan dentro de la app; ver scripts de CI. */
-export const highballBundleDir = () =>
-  path.join(process.resourcesPath, "highball");
+export const highballBundleDir = () => path.join(process.resourcesPath, "highball");
 
 export const highballBinary = () => path.join(highballBundleDir(), "highball");
 
@@ -32,36 +31,69 @@ export const isHighballAvailable = (): boolean =>
   process.arch === "arm64" &&
   fs.existsSync(highballBinary());
 
-const isSetupDone = (): boolean => fs.existsSync(readyMarker());
+interface ReadyState {
+  bottle: string;
+  engineId: string | null;
+  d3dMetal: boolean;
+  completedAt: number;
+}
 
-const markSetupDone = () => {
-  fs.writeFileSync(
-    readyMarker(),
-    JSON.stringify({ bottle: HIGHBALL_BOTTLE_NAME, completedAt: Date.now() })
-  );
+const readReady = (): ReadyState | null => {
+  try {
+    return JSON.parse(fs.readFileSync(readyMarker(), "utf8")) as ReadyState;
+  } catch {
+    return null;
+  }
+};
+
+const writeReady = (state: ReadyState) => {
+  fs.writeFileSync(readyMarker(), JSON.stringify(state));
 };
 
 const runHighball = (args: string[], timeout: number) =>
-  execFileAsync(highballBinary(), args, {
-    timeout,
-    maxBuffer: 16 * 1024 * 1024,
-  });
+  execFileAsync(highballBinary(), args, { timeout, maxBuffer: 16 * 1024 * 1024 });
+
+/** `highball engine install` imprime el id del motor; es lo que acepta `engine accept`. */
+export const parseEngineId = (output: string): string | null => {
+  const lines = output
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  for (const line of lines.reverse()) {
+    const token = line.split(/\s+/).find((part) => /^[a-z0-9][a-z0-9.-]*$/i.test(part));
+    if (token && /\d/.test(token)) return token;
+  }
+
+  return null;
+};
+
+const describeFailure = (step: string, error: unknown): string => {
+  const stderr =
+    typeof error === "object" && error !== null && "stderr" in error
+      ? String((error as { stderr?: unknown }).stderr ?? "")
+      : "";
+  const message = error instanceof Error ? error.message : String(error);
+  const tail = stderr.trim().split("\n").slice(-6).join("\n");
+
+  return tail ? `${step}: ${message}\n\n${tail}` : `${step}: ${message}`;
+};
 
 /**
- * Prepara el entorno la primera vez, pidiendo confirmación antes de descargar.
- * Devuelve `true` cuando la botella está lista para jugar.
+ * Prepara el entorno la primera vez. Cada paso se etiqueta, así que un fallo
+ * dice *cuál* falló en vez de dejar solo un log.
  */
 export const ensureHighballReady = async (): Promise<boolean> => {
-  if (isSetupDone()) return true;
+  const existing = readReady();
+  if (existing) return true;
 
   if (!isRosettaInstalled(fs.existsSync)) {
     await dialog.showMessageBox({
       type: "info",
       message: "Hace falta Rosetta 2",
       detail:
-        "Los juegos de Windows en Apple Silicon necesitan Rosetta 2. Instálalo " +
-        "desde Terminal con: softwareupdate --install-rosetta --agree-to-license " +
-        "y vuelve a pulsar Jugar.",
+        "Los juegos de Windows en Apple Silicon necesitan Rosetta 2. Instálalo con:\n\n" +
+        "softwareupdate --install-rosetta --agree-to-license\n\ny vuelve a pulsar Jugar.",
     });
     return false;
   }
@@ -74,46 +106,86 @@ export const ensureHighballReady = async (): Promise<boolean> => {
     message: "¿Preparar el entorno para juegos de Windows?",
     detail:
       "Hidra descargará un motor de compatibilidad (unos 280 MB, verificado por " +
-      "suma SHA-256) y creará un entorno propio en tu Mac. Solo se hace una vez.",
+      "SHA-256) y creará un entorno propio. Solo se hace una vez.",
   });
   if (confirm.response !== 0) return false;
 
+  let step = "instalación del motor";
   try {
     const manifest = path.join(highballBundleDir(), "engine-manifest.json");
-    logger.info("Highball: instalando el motor");
-    await runHighball(buildEngineInstallArgs(manifest), SETUP_TIMEOUT_MS);
+    const install = await runHighball(buildEngineInstallArgs(manifest), SETUP_TIMEOUT_MS);
+    const engineId = parseEngineId(install.stdout ?? "");
+    logger.info("Highball: motor instalado", { engineId });
 
-    logger.info("Highball: creando la botella");
+    // D3DMetal es el renderer más rápido, pero Apple exige aceptar su licencia
+    // antes de usarlo. Sin este paso el juego corre en el renderer de reserva.
+    let d3dMetal = false;
+    if (engineId) {
+      step = "aceptación de la licencia de D3DMetal";
+      try {
+        await runHighball(buildEngineAcceptArgs(engineId), SETUP_TIMEOUT_MS);
+        d3dMetal = true;
+      } catch (licenseError) {
+        logger.warn("Highball: D3DMetal no se pudo habilitar", licenseError);
+      }
+    }
+
+    step = "creación del entorno";
     await runHighball(buildBottleCreateArgs(HIGHBALL_BOTTLE_NAME), SETUP_TIMEOUT_MS);
 
-    markSetupDone();
+    if (d3dMetal) {
+      step = "configuración del renderer";
+      try {
+        await runHighball(
+          buildBottleRendererArgs(HIGHBALL_BOTTLE_NAME, "d3dmetal"),
+          SETUP_TIMEOUT_MS
+        );
+      } catch (rendererError) {
+        logger.warn("Highball: no se pudo fijar D3DMetal como renderer", rendererError);
+        d3dMetal = false;
+      }
+    }
+
+    writeReady({
+      bottle: HIGHBALL_BOTTLE_NAME,
+      engineId,
+      d3dMetal,
+      completedAt: Date.now(),
+    });
+
+    if (!d3dMetal) {
+      await dialog.showMessageBox({
+        type: "info",
+        message: "Entorno listo.",
+        detail:
+          "D3DMetal no quedó activo, así que los juegos usarán el renderer de " +
+          "reserva. Puedes cambiarlo desde Highball si quieres más rendimiento.",
+      });
+    }
+
     return true;
   } catch (error) {
-    logger.error("Highball: la preparación falló", error);
+    logger.error(`Highball: falló la ${step}`, error);
     await dialog.showMessageBox({
       type: "error",
-      message: "No se pudo preparar el entorno.",
-      detail:
-        "Revisa tu conexión y vuelve a intentarlo. Si sigue fallando, el registro " +
-        "de Hidra tiene el detalle.",
+      message: `No se pudo completar la ${step}.`,
+      detail: describeFailure(step, error),
     });
     return false;
   }
 };
 
-/**
- * Lanza un `.exe` en la botella de Hidra. `highball run` se queda abierto
- * mientras dura el juego, así que se arranca separado y se deja correr.
- */
+/** Estado del entorno para mostrarlo en la interfaz. */
+export const highballState = (): (ReadyState & { ready: true }) | null => {
+  const state = readReady();
+  return state ? { ...state, ready: true } : null;
+};
+
 export const launchWithHighball = (executablePath: string): number | null => {
   const processRef = spawn(
     highballBinary(),
     buildRunArgs(HIGHBALL_BOTTLE_NAME, executablePath),
-    {
-      detached: true,
-      stdio: "ignore",
-      cwd: path.dirname(executablePath),
-    }
+    { detached: true, stdio: "ignore", cwd: path.dirname(executablePath) }
   );
 
   processRef.on("error", (error) => {

@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import {
   buildBottleCreateArgs,
+  buildBottleRendererArgs,
   buildEngineAcceptArgs,
   buildEngineInstallArgs,
   buildRunArgs,
@@ -41,6 +42,16 @@ describe("highball command lines", () => {
       "hidra",
       "--recipe",
       "steam",
+    ]);
+  });
+
+  it("sets the renderer on an existing bottle", () => {
+    assert.deepEqual(buildBottleRendererArgs("hidra", "d3dmetal"), [
+      "bottle",
+      "set",
+      "hidra",
+      "renderer",
+      "d3dmetal",
     ]);
   });
 
