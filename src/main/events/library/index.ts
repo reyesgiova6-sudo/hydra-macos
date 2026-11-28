@@ -65,6 +65,8 @@ import "./get-game-artwork-selection";
 import "./set-game-artwork-selection";
 import "./update-launch-options";
 import "./verify-executable-path";
+import "./get-mac-game-verdict";
+import "./get-mac-environment";
 import "./delete-steam-shortcut";
 import "./check-steam-shortcut";
 

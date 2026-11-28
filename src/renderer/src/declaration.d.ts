@@ -150,6 +150,7 @@ import type {
   EpicLinuxCompatibility,
 } from "@types";
 import type { AxiosProgressEvent } from "axios";
+import type { MacEnvironmentState, MacGameVerdict } from "@types";
 
 export interface DriveInfo {
   root: string;
@@ -1461,6 +1462,8 @@ declare global {
       shop: GameShop,
       objectId: string
     ) => Promise<EpicLinuxCompatibility | null>;
+    getMacGameVerdict?: (title: string) => Promise<MacGameVerdict | null>;
+    getMacEnvironment?: () => Promise<MacEnvironmentState | null>;
     getEpicGameInstallOptions: (
       epicObjectId: string,
       requestId?: string

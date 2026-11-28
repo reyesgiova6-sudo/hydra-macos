@@ -97,7 +97,29 @@ export type ShopDetails = SteamAppDetails & {
   skus?: string[];
   retroAchievementsGameId?: number | null;
   descriptionLanguage?: string;
+  /**
+   * Veredicto de la base CC0 de Highball para este juego en Apple Silicon.
+   * `null` = el juego no está en la base; `undefined` = no se consultó.
+   */
+  macCompat?: MacGameVerdict | null;
 };
+
+export interface MacGameVerdict {
+  status: string | null;
+  renderer: string | null;
+  nativeMac: boolean;
+  nativeMacNote: string | null;
+  firstKnownIssue: string | null;
+}
+
+/** Estado del entorno de Highball que Hidra prepara para juegos de Windows. */
+export interface MacEnvironmentState {
+  highballAvailable: boolean;
+  ready: boolean;
+  bottle: string | null;
+  engineId: string | null;
+  d3dMetal: boolean;
+}
 
 export type ShopDetailsWithAssets = ShopDetails & {
   assets: ShopAssets | null;

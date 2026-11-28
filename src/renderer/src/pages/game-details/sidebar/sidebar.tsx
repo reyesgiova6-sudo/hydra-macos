@@ -452,7 +452,10 @@ export function Sidebar() {
       <ControllerSupportSection />
 
       {macCompatibility && (
-        <MacCompatibilitySection compatibility={macCompatibility} />
+        <MacCompatibilitySection
+          compatibility={macCompatibility}
+          title={gameTitle}
+        />
       )}
 
       {shop !== "launchbox" && (

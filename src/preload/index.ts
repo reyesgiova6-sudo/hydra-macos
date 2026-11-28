@@ -27,6 +27,8 @@ import type {
   AchievementNotificationInfo,
   AchievementNotificationRequest,
   ProtonVersion,
+  MacGameVerdict,
+  MacEnvironmentState,
   TorrentFilesResponse,
   DownloadLayoutState,
   EmulatorSystem,
@@ -2050,6 +2052,10 @@ contextBridge.exposeInMainWorld("electron", {
       shop,
       objectId
     ) as Promise<EpicLinuxCompatibility | null>,
+  getMacGameVerdict: (title: string) =>
+    ipcRenderer.invoke("getMacGameVerdict", title) as Promise<MacGameVerdict | null>,
+  getMacEnvironment: () =>
+    ipcRenderer.invoke("getMacEnvironment") as Promise<MacEnvironmentState | null>,
   getEpicGameInstallOptions: (epicObjectId: string, requestId?: string) =>
     ipcRenderer.invoke(
       "getEpicGameInstallOptions",
