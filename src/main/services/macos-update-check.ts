@@ -41,6 +41,14 @@ export const checkForMacUpdate = async (): Promise<void> => {
   const release = (await response.json()) as ReleasePayload;
   const remote = parseReleaseTag(release.tag_name);
 
+  // Se registra siempre, para poder comprobar desde el log del smoke que la
+  // consulta ocurrió y con qué versiones, no solo cuando hay novedad.
+  logger.info("Comprobación de actualizaciones", {
+    installed: app.getVersion(),
+    remote: release.tag_name ?? null,
+    newer: isNewerRelease(remote, installed),
+  });
+
   if (!isNewerRelease(remote, installed) || !release.html_url) return;
 
   const label = release.tag_name?.replace(/^hidra-v/, "") ?? "";
