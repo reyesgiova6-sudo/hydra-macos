@@ -8,6 +8,7 @@ import {
   PinSlashIcon,
   PlayIcon,
   PlusCircleIcon,
+  SearchIcon,
 } from "@primer/octicons-react";
 import { Button, ConfirmationModal, Modal } from "@renderer/components";
 import type { LibraryGame } from "@types";
@@ -569,22 +570,41 @@ export function HeroPanelActions() {
     }
 
     return (
-      <Button
-        onClick={async () => {
-          const picked = await pickGameExecutable(
-            downloadGame.shop,
-            downloadGame.objectId
-          );
+      <>
+        <Button
+          onClick={async () => {
+            const found = await window.electron.rescanGameExecutable?.(
+              downloadGame.shop,
+              downloadGame.objectId
+            );
 
-          if (picked) updateGame();
-        }}
-        theme="outline"
-        disabled={deleting}
-        className="hero-panel-actions__action"
-      >
-        <FileIcon size={16} />
-        {t("select_executable", { ns: "downloads" })}
-      </Button>
+            if (found) updateGame();
+          }}
+          theme="outline"
+          disabled={deleting}
+          className="hero-panel-actions__action"
+        >
+          <SearchIcon size={16} />
+          {t("auto_detect_executable", { ns: "downloads" })}
+        </Button>
+
+        <Button
+          onClick={async () => {
+            const picked = await pickGameExecutable(
+              downloadGame.shop,
+              downloadGame.objectId
+            );
+
+            if (picked) updateGame();
+          }}
+          theme="outline"
+          disabled={deleting}
+          className="hero-panel-actions__action"
+        >
+          <FileIcon size={16} />
+          {t("select_executable", { ns: "downloads" })}
+        </Button>
+      </>
     );
   };
 

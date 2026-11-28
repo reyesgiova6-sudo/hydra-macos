@@ -67,6 +67,7 @@ import "./update-launch-options";
 import "./verify-executable-path";
 import "./get-mac-game-verdict";
 import "./get-mac-environment";
+import "./rescan-game-executable";
 import "./delete-steam-shortcut";
 import "./check-steam-shortcut";
 

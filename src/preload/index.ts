@@ -2054,6 +2054,8 @@ contextBridge.exposeInMainWorld("electron", {
     ) as Promise<EpicLinuxCompatibility | null>,
   getMacGameVerdict: (title: string) =>
     ipcRenderer.invoke("getMacGameVerdict", title) as Promise<MacGameVerdict | null>,
+  rescanGameExecutable: (shop: GameShop, objectId: string) =>
+    ipcRenderer.invoke("rescanGameExecutable", shop, objectId) as Promise<boolean>,
   getMacEnvironment: () =>
     ipcRenderer.invoke("getMacEnvironment") as Promise<MacEnvironmentState | null>,
   getEpicGameInstallOptions: (epicObjectId: string, requestId?: string) =>

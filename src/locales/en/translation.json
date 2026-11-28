@@ -1267,6 +1267,7 @@
     "move_up": "Move up",
     "move_down": "Move down",
     "select_executable": "Select executable",
+    "auto_detect_executable": "Find automatically",
     "run_installer": "Run installer",
     "game_installed_title": "Game installed",
     "game_installed_description": "Hydra found the game's executable. It's ready to play.",

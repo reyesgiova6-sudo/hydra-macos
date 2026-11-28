@@ -1464,6 +1464,7 @@ declare global {
     ) => Promise<EpicLinuxCompatibility | null>;
     getMacGameVerdict?: (title: string) => Promise<MacGameVerdict | null>;
     getMacEnvironment?: () => Promise<MacEnvironmentState | null>;
+    rescanGameExecutable?: (shop: GameShop, objectId: string) => Promise<boolean>;
     getEpicGameInstallOptions: (
       epicObjectId: string,
       requestId?: string

@@ -1218,6 +1218,7 @@
     "download_halted_description": "La descarga de {{title}} se detuvo porque la carpeta de descargas se quedó sin espacio. Libera espacio y reanuda la descarga.",
     "files": "FILES",
     "select_executable": "Seleccionar ejecutable",
+    "auto_detect_executable": "Buscar automáticamente",
     "run_installer": "Ejecutar instalador",
     "game_installed_title": "Juego instalado",
     "game_installed_description": "Hydra encontró el ejecutable del juego. Ya puedes jugar.",
