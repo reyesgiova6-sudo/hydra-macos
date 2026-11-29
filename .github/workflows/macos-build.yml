@@ -239,6 +239,10 @@ jobs:
 
       - name: Import the stable signing identity
         id: signing
+        # Opt-in: el camino de firma con identidad propia aún no está validado en
+        # un Mac real (el hook `mac.sign` nunca se había ejecutado). Se activa
+        # con la variable de repositorio USE_STABLE_SIGNING=true cuando se pruebe.
+        if: vars.USE_STABLE_SIGNING == 'true'
         env:
           CERT_P12_BASE64: ${{ secrets.MAC_CERT_P12 }}
           CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
@@ -296,6 +300,16 @@ jobs:
               --entitlements build/entitlements.mac.plist "$app"
           fi
           codesign --verify --deep --strict --verbose=2 "$app"
+
+      - name: Verify the signature before packing the dmg
+        run: |
+          set -euo pipefail
+          app="$(ls -d "dist/${{ matrix.bundle }}/Hidra.app" | head -1)"
+          codesign -dv --verbose=4 "$app" 2>&1 | head -20 || true
+          if ! codesign --verify --deep --strict "$app"; then
+            echo "::error::the packaged app is not validly signed; see codesign output above"
+            exit 1
+          fi
 
       - name: Build the distributable .dmg and .zip from that bundle
         env:
