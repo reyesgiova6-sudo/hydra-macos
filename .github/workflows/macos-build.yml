@@ -277,11 +277,13 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: |
           set -euo pipefail
-          extra=()
+          # bash 3.2 (macOS) trata un array vacío como variable no definida bajo
+          # `set -u`, así que aquí se usa una cadena, no un array.
+          identity_arg=""
           if [ -n "${MAC_IDENTITY:-}" ]; then
-            extra+=(--config.mac.identity="${MAC_IDENTITY}")
+            identity_arg="--config.mac.identity=${MAC_IDENTITY}"
           fi
-          yarn electron-builder --mac --${{ matrix.arch }} --dir --publish never "${extra[@]}"
+          yarn electron-builder --mac --${{ matrix.arch }} --dir --publish never ${identity_arg}
 
       - name: Ad-hoc sign the .app
         # Con identidad propia el bundle ya sale firmado; volver a firmarlo
