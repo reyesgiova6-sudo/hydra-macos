@@ -133,19 +133,9 @@ export const ensureHighballReady = async (): Promise<boolean> => {
     step = "creación del entorno";
     await runHighball(buildBottleCreateArgs(HIGHBALL_BOTTLE_NAME), SETUP_TIMEOUT_MS);
 
-    if (d3dMetal) {
-      step = "configuración del renderer";
-      try {
-        await runHighball(
-          buildBottleRendererArgs(HIGHBALL_BOTTLE_NAME, "d3dmetal"),
-          SETUP_TIMEOUT_MS
-        );
-      } catch (rendererError) {
-        logger.warn("Highball: no se pudo fijar D3DMetal como renderer", rendererError);
-        d3dMetal = false;
-      }
-    }
-
+    // No se fija un renderer global: la base de Highball indica cuál funciona
+    // con cada juego (PEAK, por ejemplo, se queda en blanco con DXMT/D3DMetal y
+    // necesita DXVK). El renderer se aplica al lanzar, no al preparar.
     writeReady({
       bottle: HIGHBALL_BOTTLE_NAME,
       engineId,
@@ -153,15 +143,14 @@ export const ensureHighballReady = async (): Promise<boolean> => {
       completedAt: Date.now(),
     });
 
-    if (!d3dMetal) {
-      await dialog.showMessageBox({
-        type: "info",
-        message: "Entorno listo.",
-        detail:
-          "D3DMetal no quedó activo, así que los juegos usarán el renderer de " +
-          "reserva. Puedes cambiarlo desde Highball si quieres más rendimiento.",
-      });
-    }
+    await dialog.showMessageBox({
+      type: "info",
+      message: "Entorno listo.",
+      detail:
+        "Cada juego usará el renderer que su ficha indique: es lo que evita " +
+        "ventanas en blanco como la de PEAK con DXMT. Puedes cambiarlo desde " +
+        "Highball si quieres probar otro.",
+    });
 
     return true;
   } catch (error) {
@@ -181,7 +170,26 @@ export const highballState = (): (ReadyState & { ready: true }) | null => {
   return state ? { ...state, ready: true } : null;
 };
 
-export const launchWithHighball = (executablePath: string): number | null => {
+export const launchWithHighball = async (
+  executablePath: string,
+  renderer?: string | null
+): Promise<number | null> => {
+  // El renderer del juego manda: la base pública documenta cuál funciona y cuál
+  // deja la ventana en blanco. Se aplica justo antes de arrancar.
+  if (renderer) {
+    try {
+      await runHighball(
+        buildBottleRendererArgs(HIGHBALL_BOTTLE_NAME, renderer),
+        30_000
+      );
+    } catch (error) {
+      logger.warn("Highball: no se pudo aplicar el renderer del juego", {
+        renderer,
+        error,
+      });
+    }
+  }
+
   const processRef = spawn(
     highballBinary(),
     buildRunArgs(HIGHBALL_BOTTLE_NAME, executablePath),

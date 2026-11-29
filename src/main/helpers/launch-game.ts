@@ -14,6 +14,7 @@ import {
   launchWithHighball,
 } from "./mac-highball";
 import { MAC_RUNTIME_OPTIONS } from "./mac-runtime-options";
+import { getMacGameVerdict } from "@main/services/highball-compat";
 import {
   clearCloudSaveLaunchGuard,
   canRunAutomaticCloudSaveSync,
@@ -639,8 +640,18 @@ const launchResolvedGame = async (
     if (isHighballAvailable()) {
       const ready = await ensureHighballReady();
       if (ready) {
-        const pid = launchWithHighball(parsedPath);
-        logger.info("Lanzando el juego con Highball", { executablePath: parsedPath });
+        // El renderer recomendado por la base decide si el juego abre o se
+        // queda en blanco; sin dato, Highball usa su modo por defecto.
+        const record = await gamesSublevel.get(gameKey).catch(() => null);
+        const verdict = record
+          ? await getMacGameVerdict(record.title).catch(() => null)
+          : null;
+
+        const pid = await launchWithHighball(parsedPath, verdict?.renderer ?? null);
+        logger.info("Lanzando el juego con Highball", {
+          executablePath: parsedPath,
+          renderer: verdict?.renderer ?? "por defecto",
+        });
         if (pid !== null) launchedGamePids.set(gameKey, pid);
         return pid;
       }

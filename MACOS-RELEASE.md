@@ -58,6 +58,8 @@ Ningún juego de Windows se convierte en una app nativa: se ejecuta traducido.
   si D3DMetal quedó activo, en vez de descubrirlo al pulsar Jugar.
 - **D3DMetal habilitado.** Se acepta la licencia de Apple y se fija el renderer
   más rápido; si falla, sigue en el de reserva y lo dice.
+- **Renderer según el juego.** Cada título usa el modo que su ficha indica;
+  PEAK, por ejemplo, se quedaba en blanco con DXMT y necesita DXVK.
 - **Botón «Buscar automáticamente».** Si un juego ya descargado se quedó sin
   ejecutable enlazado, un botón lo detecta sin abrir el explorador de archivos.
 - **Permiso de Red local explicado.** macOS ya dice para qué lo usa Hidra.
