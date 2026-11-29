@@ -93,14 +93,12 @@ mac:
         - NOTICE.md
     - from: binaries/7zz
   extendInfo:
-    - NSCameraUsageDescription: Application requests access to the device's camera.
-    - NSMicrophoneUsageDescription: Application requests access to the device's microphone.
-    - NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
-    - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
-    # Sin este texto macOS pide el permiso con el nombre del proceso y sin motivo,
-    # y el usuario no sabe por qué un launcher quiere ver su red.
-    - NSLocalNetworkUsageDescription: Hidra busca otros jugadores y equipos en tu red para el multijugador de tus juegos y para las descargas entre pares.
-    - NSHumanReadableCopyright: Hidra es un fork no oficial de Hydra Launcher (MIT, © 2024 Los Broxas).
+    NSCameraUsageDescription: Application requests access to the device's camera.
+    NSMicrophoneUsageDescription: Application requests access to the device's microphone.
+    NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
+    NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
+    NSLocalNetworkUsageDescription: Hidra busca otros jugadores y equipos en tu red para el multijugador de tus juegos y para las descargas entre pares.
+    NSHumanReadableCopyright: Hidra es un fork no oficial de Hydra Launcher (MIT, (c) 2024 Los Broxas).
   notarize: false
 dmg:
   artifactName: ${productName}-${version}-macOS-${arch}.${ext}

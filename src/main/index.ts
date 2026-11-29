@@ -6,9 +6,11 @@ import {
   net,
   powerMonitor,
   protocol,
+  session,
 } from "electron";
 import updater from "electron-updater";
 import i18n from "i18next";
+import fs from "node:fs";
 import path from "node:path";
 import url from "node:url";
 import { electronApp, optimizer } from "@electron-toolkit/utils";
@@ -202,6 +204,10 @@ const initializeApp = async () => {
 
   await WindowManager.loadWindowDecorationsPreference();
 
+  // Limpia la caché del renderer si la versión cambió (evita ventanas blancas
+  // tras actualizar).
+  await clearRendererCacheOnVersionChange();
+
   try {
     await loadState();
   } catch (error) {
@@ -258,8 +264,52 @@ const initializeApp = async () => {
   }
 };
 
+const VERSION_MARKER = "last-version";
+
+/**
+ * Una caché del renderer que sobrevive al reemplazo de la app puede dejar la
+ * ventana en blanco. Se limpia solo cuando cambia la versión instalada, así que
+ * no cuesta nada en los arranques normales.
+ */
+const clearRendererCacheOnVersionChange = async () => {
+  try {
+    const marker = path.join(app.getPath("userData"), VERSION_MARKER);
+    const previous = fs.existsSync(marker)
+      ? fs.readFileSync(marker, "utf8").trim()
+      : "";
+
+    if (previous === app.getVersion()) return;
+
+    await session.defaultSession.clearCache();
+    fs.writeFileSync(marker, app.getVersion());
+    logger.info("Caché del renderer limpiada por cambio de versión", {
+      from: previous || null,
+      to: app.getVersion(),
+    });
+  } catch (error) {
+    logger.warn("No se pudo limpiar la caché del renderer", error);
+  }
+};
+
 app.on("browser-window-created", (_, window) => {
   optimizer.watchWindowShortcuts(window);
+
+  // Una ventana en blanco tras una actualización suele ser el renderer que no
+  // llegó a cargar. Sin esto el usuario solo ve el hueco y no hay forma de
+  // reintentar desde la interfaz.
+  let recoveryAttempts = 0;
+  window.webContents.on(
+    "did-fail-load",
+    (_event, errorCode, errorDescription, validatedURL) => {
+      logger.error("Renderer no cargó", { errorCode, errorDescription, validatedURL });
+
+      if (recoveryAttempts >= 2 || window.isDestroyed()) return;
+      recoveryAttempts += 1;
+      setTimeout(() => {
+        if (!window.isDestroyed()) window.reload();
+      }, 1_000);
+    }
+  );
 });
 
 app.on("child-process-gone", (_event, details) => {
