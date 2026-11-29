@@ -638,25 +638,40 @@ const launchResolvedGame = async (
 ) => {
   if (process.platform === "darwin" && isWindowsExecutable(parsedPath)) {
     if (isHighballAvailable()) {
-      const ready = await ensureHighballReady();
-      if (ready) {
-        // El renderer recomendado por la base decide si el juego abre o se
-        // queda en blanco; sin dato, Highball usa su modo por defecto.
-        const record = await gamesSublevel.get(gameKey).catch(() => null);
-        const verdict = record
-          ? await getMacGameVerdict(record.title).catch(() => null)
-          : null;
+      try {
+        const ready = await ensureHighballReady();
+        if (ready) {
+          // La consulta del renderer se acota: si la red tarda, se lanza con el
+          // modo por defecto en vez de dejar el clic sin respuesta.
+          const record = await gamesSublevel.get(gameKey).catch(() => null);
 
-        const pid = await launchWithHighball(parsedPath, verdict?.renderer ?? null);
-        logger.info("Lanzando el juego con Highball", {
-          executablePath: parsedPath,
-          renderer: verdict?.renderer ?? "por defecto",
+          const verdict = record
+            ? await Promise.race([
+                getMacGameVerdict(record.title).catch(() => null),
+                new Promise<null>((resolve) => setTimeout(() => resolve(null), 1_500)),
+              ])
+            : null;
+
+          const pid = await launchWithHighball(parsedPath, verdict?.renderer ?? null);
+          logger.info("Lanzando el juego con Highball", {
+            executablePath: parsedPath,
+            renderer: verdict?.renderer ?? "por defecto",
+          });
+          if (pid !== null) launchedGamePids.set(gameKey, pid);
+          return pid;
+        }
+        clearCloudSaveLaunchGuard(objectId, shop);
+        return null;
+      } catch (error) {
+        logger.error("Highball: el lanzamiento falló", error);
+        await dialog.showMessageBox({
+          type: "error",
+          message: "No se pudo lanzar el juego.",
+          detail: error instanceof Error ? error.message : String(error),
         });
-        if (pid !== null) launchedGamePids.set(gameKey, pid);
-        return pid;
+        clearCloudSaveLaunchGuard(objectId, shop);
+        return null;
       }
-      clearCloudSaveLaunchGuard(objectId, shop);
-      return null;
     }
 
     const macLaunch = launchWindowsBinaryOnMac(parsedPath);

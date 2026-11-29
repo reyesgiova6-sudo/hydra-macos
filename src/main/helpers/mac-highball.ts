@@ -180,7 +180,7 @@ export const launchWithHighball = async (
     try {
       await runHighball(
         buildBottleRendererArgs(HIGHBALL_BOTTLE_NAME, renderer),
-        30_000
+        5_000
       );
     } catch (error) {
       logger.warn("Highball: no se pudo aplicar el renderer del juego", {
