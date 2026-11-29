@@ -237,16 +237,53 @@ jobs:
       - name: Enforce typechecking before packaging
         run: yarn typecheck
 
-      - name: Package the .app (unsigned staging bundle)
+      - name: Import the stable signing identity
+        id: signing
+        env:
+          CERT_P12_BASE64: ${{ secrets.MAC_CERT_P12 }}
+          CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CERT_P12_BASE64}" ]; then
+            echo "::warning::no signing certificate; falling back to ad-hoc"
+            exit 0
+          fi
+
+          keychain="${RUNNER_TEMP}/hidra-signing.keychain-db"
+          printf '%s' "${CERT_P12_BASE64}" | base64 --decode > "${RUNNER_TEMP}/hidra.p12"
+
+          security create-keychain -p actions "${keychain}"
+          security set-keychain-settings -lut 3600 "${keychain}"
+          security unlock-keychain -p actions "${keychain}"
+          security import "${RUNNER_TEMP}/hidra.p12" -k "${keychain}" \
+            -P "${CERT_PASSWORD}" -T /usr/bin/codesign -A
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k actions "${keychain}" > /dev/null
+          security list-keychains -d user -s "${keychain}" $(security list-keychains -d user | tr -d '"')
+
+          # La identidad es la misma en cada build, así que el llavero de macOS
+          # deja de pedir permiso cada vez que se actualiza la app.
+          echo "MAC_IDENTITY=Hidra Self-Signed" >> "$GITHUB_ENV"
+          security find-identity -v -p codesigning "${keychain}"
+
+      - name: Package the .app
         env:
           # No certificate in a fork: keep electron-builder from failing the
           # build while it looks for one. mac.sign handles the missing identity.
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: |
           set -euo pipefail
-          yarn electron-builder --mac --${{ matrix.arch }} --dir --publish never
+          extra=()
+          if [ -n "${MAC_IDENTITY:-}" ]; then
+            extra+=(--config.mac.identity="${MAC_IDENTITY}")
+          fi
+          yarn electron-builder --mac --${{ matrix.arch }} --dir --publish never "${extra[@]}"
 
       - name: Ad-hoc sign the .app
+        # Con identidad propia el bundle ya sale firmado; volver a firmarlo
+        # ad-hoc destruiría justamente la firma estable que evita el aviso del
+        # llavero en cada actualización.
+        if: env.MAC_IDENTITY == ''
         run: |
           set -euo pipefail
           app="$(ls -d "dist/${{ matrix.bundle }}/Hidra.app" | head -1)"
