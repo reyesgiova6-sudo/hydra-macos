@@ -15,6 +15,7 @@ import {
 } from "./mac-highball";
 import { MAC_RUNTIME_OPTIONS } from "./mac-runtime-options";
 import { getMacGameVerdict } from "@main/services/highball-compat";
+import { detectWindowsPackageKind } from "./windows-package-kind";
 import {
   clearCloudSaveLaunchGuard,
   canRunAutomaticCloudSaveSync,
@@ -639,6 +640,29 @@ const launchResolvedGame = async (
   if (process.platform === "darwin" && isWindowsExecutable(parsedPath)) {
     if (isHighballAvailable()) {
       try {
+        // Un paquete de Microsoft Store espera Xbox Gaming Services, que no
+        // existe en macOS: se queda en «Waiting for Xbox to Initialise». Mejor
+        // decirlo que dejar una pantalla de carga para siempre.
+        if (
+          detectWindowsPackageKind(path.dirname(parsedPath), fs.existsSync) === "gdk"
+        ) {
+          logger.warn("El juego es un paquete de Microsoft Store (GDK)", {
+            executablePath: parsedPath,
+          });
+          await dialog.showMessageBox({
+            type: "warning",
+            title: "Este juego es de Microsoft Store",
+            message: "Hidra no puede abrirlo en macOS.",
+            detail:
+              "Es un paquete GDK: necesita Xbox Gaming Services (xgametime.dll), " +
+              "que no existe ni en macOS ni en Wine. Se queda en «Waiting for Xbox " +
+              "to Initialise» aunque la gráfica funcione.\n\nUsa la versión de Steam " +
+              "del juego, que no depende de ese runtime.",
+          });
+          clearCloudSaveLaunchGuard(objectId, shop);
+          return null;
+        }
+
         const ready = await ensureHighballReady();
         if (ready) {
           // La consulta del renderer se acota: si la red tarda, se lanza con el
